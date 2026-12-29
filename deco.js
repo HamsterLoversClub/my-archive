@@ -39,15 +39,18 @@ const Theme = (() => {
 })();
 
 /* ---------- 스티커 ----------
-   {id, src, x, y, mx, my, size, rot} : x는 화면 너비의 %, y는 맨 위에서의 px (둘 다 스티커 중심).
-   컴퓨터와 휴대폰은 화면 모양이 달라 위치를 따로 둔다(mx, my). src는 기본 그림 이름 또는 내 이미지 id. */
+   {id, src, x, y, size, mx, my, msize, rot} : x는 화면 너비의 %, y는 맨 위에서의 px (둘 다 스티커 중심).
+   컴퓨터와 휴대폰은 화면 모양이 달라 위치와 크기를 따로 둔다(mx, my, msize). src는 기본 그림 이름 또는 내 이미지 id. */
 const Deco = (() => {
-  const MAX = 80, MAX_PICS = 24;
+  const MAX = 80, MAX_PICS = 24, MIN_SIZE = 28, MAX_SIZE = 400;
   const phone = matchMedia('(max-width:760px)');
   let on = false, list = [], pics = [], sel = null, timer, drag = null;
   const num = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== undefined && v !== '' ? Math.min(hi, Math.max(lo, +v)) : d;
   const pos = s => phone.matches ? [s.mx ?? s.x, s.my ?? s.y] : [s.x ?? s.mx, s.y ?? s.my];
   const move = (s, x, y) => { x = num(x, 0, 100, 50); y = num(y, 0, 20000, 100); if (phone.matches) { s.mx = x; s.my = y; } else { s.x = x; s.y = y; } };
+  // 크기도 기기별로 기억한다. 휴대폰에서 아직 정하지 않았으면 컴퓨터 크기의 70%로 보여 준다.
+  const sizeOf = s => phone.matches ? s.msize ?? Math.max(MIN_SIZE, Math.round(s.size * .7)) : s.size ?? Math.min(MAX_SIZE, Math.round(s.msize / .7));
+  const resize = (s, v) => { v = Math.round(num(v, MIN_SIZE, MAX_SIZE, 90)); if (phone.matches) s.msize = v; else s.size = v; };
   const srcOf = s => STICKERS[s.src]?.src || pics.find(p => p.id === s.src)?.data;
   const nameOfS = s => STICKERS[s.src]?.name || '내 이미지';
 
@@ -57,7 +60,7 @@ const Deco = (() => {
     return {
       pics: pic,
       stickers: (Array.isArray(d?.stickers) ? d.stickers : []).filter(s => s && /^[a-z0-9]+$/.test(s.id) && (Object.hasOwn(STICKERS, s.src) || pic.some(p => p.id === s.src))).slice(0, MAX)
-        .map(s => ({ id: s.id, src: s.src, x: opt(s.x, 100), y: opt(s.y, 20000), mx: opt(s.mx, 100), my: opt(s.my, 20000), size: num(s.size, 28, 320, 90), rot: num(s.rot, -360, 360, 0) })),
+        .map(s => ({ id: s.id, src: s.src, x: opt(s.x, 100), y: opt(s.y, 20000), mx: opt(s.mx, 100), my: opt(s.my, 20000), size: num(s.size, MIN_SIZE, MAX_SIZE, s.msize ? undefined : 90), msize: num(s.msize, MIN_SIZE, MAX_SIZE, undefined), rot: num(s.rot, -360, 360, 0) })),
     };
   }
 
@@ -65,18 +68,23 @@ const Deco = (() => {
     if (!on) { const c = clean(names); list = c.stickers; pics = c.pics; }
     const layer = $('#stickers'), focus = layer.contains(document.activeElement);
     layer.innerHTML = list.map(s => {
-      const [x = 50, y = 100] = pos(s), h = s.size / 2;
-      const style = `width:${s.size}px;height:${s.size}px;left:clamp(0px,calc(${x}% - ${h}px),calc(100% - ${s.size}px));top:clamp(0px,${y - h}px,calc(100% - ${s.size}px));transform:rotate(${s.rot}deg)`;
-      return on ? `<button type="button" class="stk${s.id === sel ? ' sel' : ''}" data-stk="${s.id}" style="${style}" aria-label="${nameOfS(s)} 스티커"><img alt="" draggable="false" src="${srcOf(s)}"></button>`
+      const [x = 50, y = 100] = pos(s), size = sizeOf(s), h = size / 2;
+      const style = `width:${size}px;height:${size}px;left:clamp(0px,calc(${x}% - ${h}px),calc(100% - ${size}px));top:clamp(0px,${y - h}px,calc(100% - ${size}px));transform:rotate(${s.rot}deg)`;
+      return on ? `<button type="button" class="stk${s.id === sel ? ' sel' : ''}" data-stk="${s.id}" style="${style}" aria-label="${nameOfS(s)} 스티커"><img alt="" draggable="false" src="${srcOf(s)}">${s.id === sel ? '<span class="grip" data-grip></span>' : ''}</button>`
         : `<span class="stk" style="${style}"><img alt="" src="${srcOf(s)}"></span>`;
     }).join('');
     if (on && focus && sel) layer.querySelector(`[data-stk="${sel}"]`)?.focus({ preventScroll: true });
-    if (on) $('#stkTools').querySelectorAll('button').forEach(b => { b.disabled = !sel; });
+    if (!on) return;
+    $('#stkTools').querySelectorAll('button').forEach(b => { b.disabled = !sel; });
+    const cur = list.find(s => s.id === sel), size = $('#stkSize');
+    size.disabled = !cur;
+    if (cur) size.value = sizeOf(cur);
+    $('#stkSizeText').textContent = cur ? sizeOf(cur) + 'px' : '스티커를 골라 주세요';
   }
   function drawTray() {
-    $('#stkPick').innerHTML = `<button type="button" class="mine" data-act="stkUpload">${icon('photo')}<span>내 이미지</span></button>`
+    $('#stkPick').innerHTML = `<button type="button" class="mine" data-act="stkUpload">${icon('plus')}<span>이미지 추가</span></button>`
       + pics.map(p => `<span class="pic1"><button type="button" data-stk-add="${p.id}" aria-label="내 이미지 스티커 붙이기"><img alt="" src="${p.data}"></button><button type="button" class="rm" data-stk-pic="${p.id}" aria-label="내 이미지 목록에서 빼기">${icon('x')}</button></span>`).join('')
-      + Object.entries(STICKERS).map(([k, v]) => `<button type="button" data-stk-add="${k}" aria-label="${v.name} 스티커 붙이기"><img alt="" src="${v.src}"></button>`).join('');
+      + (pics.length ? '' : '<p class="hint">아직 스티커가 없어요. 내 이미지를 추가해 보세요.</p>');
   }
   const changed = () => { draw(); clearTimeout(timer); timer = setTimeout(save, 700); };
   async function save() {
@@ -102,7 +110,8 @@ const Deco = (() => {
   function add(src) {
     if (list.length >= MAX) return toast(`스티커는 ${MAX}개까지 붙일 수 있어요.`);
     const r = $('#stickers').getBoundingClientRect(), room = innerHeight - $('#tray').offsetHeight;
-    const s = { id: uid(), src, size: phone.matches ? 76 : 100, rot: Math.round(Math.random() * 24 - 12) };
+    const s = { id: uid(), src, rot: Math.round(Math.random() * 24 - 12) };
+    resize(s, phone.matches ? 90 : 120);
     move(s, 50 + Math.random() * 16 - 8, room / 2 - r.top + Math.random() * 40 - 20);
     list.push(s); sel = s.id;
     changed();
@@ -110,8 +119,8 @@ const Deco = (() => {
   function tool(name) {
     const i = list.findIndex(s => s.id === sel), s = list[i];
     if (!s) return;
-    if (name === 'big') s.size = Math.min(320, Math.round(s.size * 1.18));
-    if (name === 'small') s.size = Math.max(28, Math.round(s.size / 1.18));
+    if (name === 'big') resize(s, sizeOf(s) * 1.18);
+    if (name === 'small') resize(s, sizeOf(s) / 1.18);
     if (name === 'left') s.rot = (s.rot - 15) % 360;
     if (name === 'right') s.rot = (s.rot + 15) % 360;
     if (name === 'front') list.push(...list.splice(i, 1));
@@ -129,7 +138,7 @@ const Deco = (() => {
       img.src = url;
       await img.decode();
       let data = '';
-      for (const max of [320, 220, 150]) { // 용량이 크면 더 작게
+      for (const max of [480, 320, 220, 150]) { // 용량이 크면 더 작게
         const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -155,16 +164,23 @@ const Deco = (() => {
       if (!on) return;
       const b = e.target.closest('[data-stk]'), s = b && list.find(x => x.id === b.dataset.stk);
       if (!s) { sel = null; return draw(); }
+      const grip = !!e.target.closest('[data-grip]');
       e.preventDefault();
       sel = s.id; draw();
       layer.querySelector(`[data-stk="${sel}"]`).focus({ preventScroll: true });
       const r = layer.getBoundingClientRect(), [x, y] = pos(s);
-      drag = { s, dx: e.clientX - r.left - r.width * x / 100, dy: e.clientY - r.top - y, id: e.pointerId, moved: false };
+      drag = { s, dx: e.clientX - r.left - r.width * x / 100, dy: e.clientY - r.top - y, id: e.pointerId, moved: false, grip };
       layer.setPointerCapture(e.pointerId);
     });
     layer.addEventListener('pointermove', e => {
       if (!drag || e.pointerId !== drag.id) return;
-      const r = layer.getBoundingClientRect(), h = drag.s.size / 2, at = (v, max) => Math.min(max - h, Math.max(h, v));
+      if (drag.grip) { // 모서리 손잡이: 중심에서 멀어질수록 커진다
+        const r = layer.getBoundingClientRect(), b = layer.querySelector(`[data-stk="${drag.s.id}"]`).getBoundingClientRect();
+        resize(drag.s, Math.min(r.width, Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) * Math.SQRT2));
+        drag.moved = true;
+        return draw();
+      }
+      const r = layer.getBoundingClientRect(), h = sizeOf(drag.s) / 2, at = (v, max) => Math.min(max - h, Math.max(h, v));
       move(drag.s, at(e.clientX - r.left - drag.dx, r.width) / r.width * 100, at(e.clientY - r.top - drag.dy, r.height));
       drag.moved = true; draw();
     });
@@ -182,7 +198,8 @@ const Deco = (() => {
     });
     document.addEventListener('keydown', e => { if (on && e.key === 'Escape' && !document.querySelector('dialog[open]')) close(); });
     phone.addEventListener('change', draw);
-    $('#stkFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) upload(f); };
+    $('#stkFile').onchange = e => { const files = [...e.target.files]; e.target.value = ''; (async () => { for (const f of files) await upload(f); })(); };
+    $('#stkSize').oninput = e => { const s = list.find(x => x.id === sel); if (s) { resize(s, e.target.value); changed(); } };
     addEventListener('pagehide', () => { if (timer) save(); });
   }
   return { init, draw, clean, open, close, add, tool, dropPic, isOn: () => on };

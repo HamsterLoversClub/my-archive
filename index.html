@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#20202b">
 <title>나의 보관함</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261230">
+<link rel="stylesheet" href="style.css?v=20261231">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -140,25 +140,26 @@
     <label class="setrow"><input type="color" id="cSub"><span>서브 컬러<small>왼쪽 메뉴 배경</small></span><code id="hSub"></code></label>
     <div class="presets" id="presets" role="group" aria-label="추천 색 조합"></div>
     <h3>스티커</h3>
-    <p class="hint">화면 원하는 곳에 스티커를 붙여요. 컴퓨터와 휴대폰은 위치를 따로 기억해요.</p>
+    <p class="hint">내 이미지를 스티커로 만들어 원하는 곳에 붙여요. 컴퓨터와 휴대폰은 위치와 크기를 따로 기억해요.</p>
     <button type="button" class="btn" data-act="deco"><svg><use href="#i-prompt"/></svg>스티커로 꾸미기</button>
   </div>
 </dialog>
 <section id="tray" aria-label="스티커 꾸미기" hidden>
   <div class="trow"><b>스티커 꾸미기</b><button type="button" class="btn" data-act="decoDone">완료</button></div>
-  <p>스티커를 누르면 붙고, 끌어서 옮길 수 있어요.</p>
-  <div id="stkTools" role="group" aria-label="고른 스티커 다듬기"><button type="button" data-stk-tool="big">크게</button><button type="button" data-stk-tool="small">작게</button><button type="button" data-stk-tool="left" aria-label="왼쪽으로 회전">↺ 회전</button><button type="button" data-stk-tool="right" aria-label="오른쪽으로 회전">회전 ↻</button><button type="button" data-stk-tool="front">앞으로</button><button type="button" data-stk-tool="del">떼기</button></div>
+  <p>이미지를 누르면 붙어요. 끌면 옮겨지고, 모서리 동그라미를 끌면 크기가 바뀌어요.</p>
+  <label id="stkSizeRow">크기<input type="range" id="stkSize" min="28" max="400" disabled><span id="stkSizeText"></span></label>
+  <div id="stkTools" role="group" aria-label="고른 스티커 다듬기"><button type="button" data-stk-tool="left" aria-label="왼쪽으로 회전">↺ 회전</button><button type="button" data-stk-tool="right" aria-label="오른쪽으로 회전">회전 ↻</button><button type="button" data-stk-tool="front">앞으로</button><button type="button" data-stk-tool="del">떼기</button></div>
   <div id="stkPick"></div>
 </section>
-<input id="stkFile" type="file" accept="image/*" hidden>
+<input id="stkFile" type="file" accept="image/*" multiple hidden>
 <dialog id="viewer" aria-labelledby="vTitle"></dialog>
 <input id="restore" type="file" accept=".zip,application/zip" hidden>
 <div id="toast" role="status" hidden></div>
-<script src="zip.js?v=20261230"></script>
-<script src="config.js?v=20261230"></script>
-<script src="sync.js?v=20261230"></script>
-<script src="stickers.js?v=20261230"></script>
-<script src="deco.js?v=20261230"></script>
-<script src="app.js?v=20261230"></script>
+<script src="zip.js?v=20261231"></script>
+<script src="config.js?v=20261231"></script>
+<script src="sync.js?v=20261231"></script>
+<script src="stickers.js?v=20261231"></script>
+<script src="deco.js?v=20261231"></script>
+<script src="app.js?v=20261231"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 'use strict';
-// 기본 스티커 그림 (64×64 SVG)
+// 예전에 제공한 기본 스티커 그림. 목록에는 나오지 않고, 이미 붙여 둔 스티커를 보여 주는 데만 쓴다.
 const STICKERS = (() => {
   const L = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
   const petals = (n, r, c) => Array.from({ length: n }, (_, i) => `<ellipse cx="32" cy="17" rx="${r}" ry="12" fill="${c}" transform="rotate(${360 / n * i} 32 32)"/>`).join('');

@@ -221,20 +221,25 @@ textarea{resize:vertical;line-height:1.6}
 .deco #stickers{pointer-events:auto;z-index:6;background:#ffffff40;touch-action:pan-y}
 .deco .stk{cursor:grab;touch-action:none;border-radius:8px;user-select:none;-webkit-user-select:none}
 .deco .stk.sel{outline:2px dashed var(--ring);outline-offset:4px}
-.deco main{padding-bottom:260px}
+.deco main{padding-bottom:300px}
 #tray{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:8;width:min(760px,100%);background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -8px 34px #14102638;padding:12px 16px calc(14px + env(safe-area-inset-bottom))}
 .trow{display:flex;align-items:center;gap:10px}.trow b{flex:1;font-size:16px}.trow .btn{min-height:38px;padding:0 18px}
 #tray>p{color:var(--mute);font-size:13px;margin:2px 0 8px}
+.grip{position:absolute;right:-17px;bottom:-17px;width:34px;height:34px;border-radius:50%;cursor:nwse-resize;touch-action:none}
+.grip::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px #0005}
+#stkSizeRow{display:flex;align-items:center;gap:12px;min-height:40px;margin-bottom:6px;font-size:14px;font-weight:600}
+#stkSizeRow input{flex:1;min-width:0;height:32px;accent-color:var(--accent)}#stkSizeRow span{min-width:48px;text-align:right;color:var(--mute);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+#stkPick .hint{grid-column:2/-1;align-self:center;padding-left:6px}
 #stkTools{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
 #stkTools button{flex:1 0 auto;min-height:38px;padding:0 11px;border-radius:8px;background:var(--tint);color:var(--accent-ink);font-size:13.500px;font-weight:600}
 #stkTools button:disabled{background:#f1f1f5;color:#767684;cursor:default}
-#stkPick{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;max-height:132px;overflow-y:auto}
+#stkPick{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;max-height:132px;overflow-y:auto}
 #stkPick button:not(.rm){display:grid;place-items:center;width:100%;height:60px;border-radius:10px;background:#f6f6f9;padding:7px}
 #stkPick button:not(.rm):hover{background:var(--tint)}
 #stkPick img{width:44px;height:44px;object-fit:contain}
 #stkPick .mine{color:var(--accent-ink);font-size:11.500px;font-weight:600;gap:2px;padding:4px}
 .pic1{position:relative}.pic1 .rm{position:absolute;top:0;right:0;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#20202b;color:#fff}.pic1 .rm svg{width:13px;height:13px}
-.deco #toast{bottom:270px}
+.deco #toast{bottom:310px}
 
 @media(max-width:760px){
   #stkTools{gap:4px}#stkTools button{padding:0 7px;font-size:13px}
