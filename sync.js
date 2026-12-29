@@ -76,7 +76,7 @@ const Sync = (() => {
   }
 
   function button() {
-    if (!GOOGLE_CLIENT_ID) return toast('먼저 config.js에 Google 클라이언트 ID를 넣어 주세요. 방법은 README에 있어요.');
+    if (!GOOGLE_CLIENT_ID) return toast('예전 화면이 열려 있어요. 새로고침한 뒤 다시 눌러 주세요.');
     if (valid()) return run();
     if (!client) return toast('Google 로그인을 준비하고 있어요. 잠시 뒤 다시 눌러 주세요.');
     client.requestAccessToken(auth.email ? { prompt: '', login_hint: auth.email } : { prompt: 'select_account' });

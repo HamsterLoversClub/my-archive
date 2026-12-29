@@ -37,3 +37,5 @@
 - 백업 ZIP을 공개 저장소에 올리면 누구나 내용을 볼 수 있으니 주의하세요.
 
 글꼴: Pretendard (SIL Open Font License, `fonts/LICENSE.txt`)
+
+파일을 고친 뒤에는 `index.html`에 있는 `?v=` 뒤의 숫자를 바꿔 주세요. 그래야 방문자의 브라우저가 새 파일을 받습니다.
