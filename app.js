@@ -90,7 +90,7 @@ const cleanSettings = d => {
     look: cleanLook(d.look), theme: Theme.clean(d.theme), ...Deco.clean(d),
   };
 };
-// 보기 설정: ratio 썸네일 비율(''는 기본), size 크기, hide 제목·날짜를 숨긴 메뉴들
+// 보기 설정: ratio 썸네일 비율(''는 기본), size 크기, hide 제목·태그를 숨긴 메뉴들
 const RATIOS = ['1:1', '4:3', '3:2', '16:9', '16:8', '3:4', '2:3', '9:16'];
 const SIZES = { s: '작게', m: '보통', l: '크게' };
 const cleanLook = d => ({
@@ -245,7 +245,7 @@ function visible() {
   }).sort(by);
 }
 
-// 사진이 있는 자료만 제목·날짜를 숨긴다 (글만 있는 자료는 알아볼 수 없게 되므로)
+// 사진이 있는 자료만 제목·태그를 숨긴다 (글만 있는 자료는 알아볼 수 없게 되므로)
 const bare = () => layoutNow() !== 'list' && look().hide.includes(view.kind);
 const layoutNow = () => isBox(view.kind) && baseOf(view.kind) === 'photo' ? prefs.photo : prefs.layout;
 function card(i) {
@@ -253,7 +253,7 @@ function card(i) {
   const face = im ? `<img class="pic" loading="lazy" alt="" src="${thumbUrl(im)}">`
     : `<span class="quote">${icon(i.type)}<em>${esc(i.body.slice(0, 400))}</em></span>`;
   return `<article class="card ${i.type}"><button class="open" data-open="${esc(i.id)}" ${im && bare() ? `aria-label="${esc(titleOf(i))}"` : ''}>${face}
-    ${im && bare() ? '' : `<span class="info"><b>${esc(titleOf(i))}</b><span class="meta">${icon(i.type)}<span>${[label(keyOf(i)), i.collection, day(i.updated)].filter(Boolean).map(esc).join(' · ')}</span></span>${isBox(view.kind) && baseOf(view.kind) === 'photo' && pics.length > 1 ? `<span class="strip">${pics.slice(1, 7).map(m => `<img alt="" src="${thumbUrl(m)}">`).join('')}</span>` : ''}</span>`}</button>
+    ${im && bare() ? '' : `<span class="info"><b>${esc(titleOf(i))}</b><span class="meta">${icon(i.type)}<span>${[label(keyOf(i)), i.collection, allTags(i).map(t => '#' + t).join(' ')].filter(Boolean).map(esc).join(' · ')}</span></span>${isBox(view.kind) && baseOf(view.kind) === 'photo' && pics.length > 1 ? `<span class="strip">${pics.slice(1, 7).map(m => `<img alt="" src="${thumbUrl(m)}">`).join('')}</span>` : ''}</span>`}</button>
     <button class="star" data-fav="${esc(i.id)}" aria-pressed="${i.fav}" aria-label="즐겨찾기: ${esc(titleOf(i))}">${icon('fav')}</button></article>`;
 }
 
