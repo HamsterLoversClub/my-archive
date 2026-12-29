@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#20202b">
 <title>나의 보관함</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261229">
+<link rel="stylesheet" href="style.css?v=20261230">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -27,6 +27,7 @@
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V5M7 9.500l5-5 5 5M4 20h16"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.300-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.300 4l2.700-2.500M21 20v-5.500h-5.500"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
   <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6.500 4.500a1.500 1.500 0 0 1 1.500-1.500h8a1.500 1.500 0 0 1 1.500 1.500V21L12 17l-5.500 4z"/></symbol>
 </svg>
 
@@ -38,6 +39,7 @@
     <h2>컬렉션</h2>
     <nav id="cols" aria-label="컬렉션"></nav>
     <div class="backup">
+      <button class="nav" data-act="settings"><svg><use href="#i-gear"/></svg><span>설정 · 꾸미기</span></button>
       <h2>동기화</h2>
       <button class="nav" data-act="google"><svg><use href="#i-sync"/></svg><span id="gName">Google로 로그인</span></button>
       <p id="gState"></p>
@@ -74,6 +76,7 @@
     <section id="folders" aria-label="태그 폴더" hidden></section>
     <section id="items" aria-label="자료"></section>
   </main>
+  <div id="stickers"></div>
 </div>
 
 <dialog id="editor" aria-labelledby="edTitle">
@@ -129,12 +132,33 @@
     <div id="boxList"></div>
   </div>
 </dialog>
+<dialog id="setter" aria-labelledby="sTitle">
+  <div class="dhead"><h2 id="sTitle">설정</h2><button type="button" class="icon" data-act="closeSettings" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
+  <div class="dbody">
+    <h3>색상</h3>
+    <label class="setrow"><input type="color" id="cMain"><span>메인 컬러<small>버튼, 선택한 항목, 강조 글씨</small></span><code id="hMain"></code></label>
+    <label class="setrow"><input type="color" id="cSub"><span>서브 컬러<small>왼쪽 메뉴 배경</small></span><code id="hSub"></code></label>
+    <div class="presets" id="presets" role="group" aria-label="추천 색 조합"></div>
+    <h3>스티커</h3>
+    <p class="hint">화면 원하는 곳에 스티커를 붙여요. 컴퓨터와 휴대폰은 위치를 따로 기억해요.</p>
+    <button type="button" class="btn" data-act="deco"><svg><use href="#i-prompt"/></svg>스티커로 꾸미기</button>
+  </div>
+</dialog>
+<section id="tray" aria-label="스티커 꾸미기" hidden>
+  <div class="trow"><b>스티커 꾸미기</b><button type="button" class="btn" data-act="decoDone">완료</button></div>
+  <p>스티커를 누르면 붙고, 끌어서 옮길 수 있어요.</p>
+  <div id="stkTools" role="group" aria-label="고른 스티커 다듬기"><button type="button" data-stk-tool="big">크게</button><button type="button" data-stk-tool="small">작게</button><button type="button" data-stk-tool="left" aria-label="왼쪽으로 회전">↺ 회전</button><button type="button" data-stk-tool="right" aria-label="오른쪽으로 회전">회전 ↻</button><button type="button" data-stk-tool="front">앞으로</button><button type="button" data-stk-tool="del">떼기</button></div>
+  <div id="stkPick"></div>
+</section>
+<input id="stkFile" type="file" accept="image/*" hidden>
 <dialog id="viewer" aria-labelledby="vTitle"></dialog>
 <input id="restore" type="file" accept=".zip,application/zip" hidden>
 <div id="toast" role="status" hidden></div>
-<script src="zip.js?v=20261229"></script>
-<script src="config.js?v=20261229"></script>
-<script src="sync.js?v=20261229"></script>
-<script src="app.js?v=20261229"></script>
+<script src="zip.js?v=20261230"></script>
+<script src="config.js?v=20261230"></script>
+<script src="sync.js?v=20261230"></script>
+<script src="stickers.js?v=20261230"></script>
+<script src="deco.js?v=20261230"></script>
+<script src="app.js?v=20261230"></script>
 </body>
 </html>

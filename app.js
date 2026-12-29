@@ -17,6 +17,8 @@ const prefs = { layout: 'grid', photo: 'grid', sort: 'updated', backup: 0 };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('archive-prefs'))); } catch {}
 const setPref = (k, v) => { prefs[k] = v; try { localStorage.setItem('archive-prefs', JSON.stringify(prefs)); } catch {} };
 
+Theme.apply(prefs.theme); // 자료를 읽기 전에 지난번 색을 먼저 입혀 깜빡임을 막는다
+
 /* ---------- 저장소: IndexedDB ---------- */
 let db;
 // 계정마다 저장 공간을 나눈다. 로그인하지 않았을 때는 account가 빈 문자열.
@@ -78,6 +80,7 @@ const cleanSettings = d => {
     boxes: (Array.isArray(d.boxes) ? d.boxes : []).map(b => ({ id: str(b?.id), name: str(b?.name).trim().slice(0, 20), base: Object.hasOwn(TYPES, b?.base) ? b.base : 'note' }))
       .filter(b => /^b[a-z0-9]+$/.test(b.id) && b.name && !seen.has(b.id) && seen.add(b.id)),
     hidden: (Array.isArray(d.hidden) ? d.hidden : []).filter(k => k === 'fav' || Object.hasOwn(TYPES, k)),
+    theme: Theme.clean(d.theme), ...Deco.clean(d),
   };
 };
 const saveSettings = patch => put({ id: NAMES_ID, settings: true, ...cleanSettings({ ...names, ...patch }) });
@@ -214,6 +217,11 @@ const tiles = i => i.images.length
   : `<button class="none" data-open="${esc(i.id)}">${icon('photo')}<span>${esc(titleOf(i))}</span></button>`;
 
 function render() {
+  if (!setter.open) {
+    Theme.apply(names?.theme);
+    if (JSON.stringify(prefs.theme) !== JSON.stringify(names?.theme)) setPref('theme', names?.theme);
+  }
+  if (!Deco.isOn()) Deco.draw();
   const cols = collections();
   if (view.kind === 'col' && !cols.includes(view.name)) view = { kind: 'all' };
   if (!['all', 'col'].includes(view.kind) && (hiddenBoxes().includes(view.kind) || (view.kind !== 'fav' && !isBox(view.kind)))) view = { kind: 'all' };
@@ -407,6 +415,26 @@ form.onsubmit = async e => {
 form.addEventListener('change', e => { if (e.target.name === 'type') labelsAndThumbs(); });
 form.addEventListener('input', e => { if (e.target.dataset.cap) draft[e.target.dataset.cap].caption = e.target.value; if (e.target.name === 'tags') drawTags(); });
 
+/* ---------- 설정 ---------- */
+const setter = $('#setter');
+const themeNow = () => ({ main: $('#cMain').value, sub: $('#cSub').value });
+function drawSettings(t = names?.theme) {
+  const main = t?.main || Theme.DEFAULT.main, sub = t?.sub || Theme.DEFAULT.sub;
+  $('#cMain').value = main; $('#cSub').value = sub;
+  $('#hMain').textContent = main; $('#hSub').textContent = sub;
+  $('#presets').innerHTML = Theme.PRESETS.map(([n, m, s], k) => `<button type="button" data-preset="${k}" aria-pressed="${m === main && s === sub}"><i style="background:linear-gradient(110deg,${m} 50%,${s} 50%)"></i>${n}</button>`).join('');
+}
+async function setTheme(t) {
+  Theme.apply(t); drawSettings(t);
+  await saveSettings({ theme: t });
+  setPref('theme', t);
+}
+for (const s of ['#cMain', '#cSub']) {
+  $(s).oninput = () => { const t = themeNow(); Theme.apply(t); $('#hMain').textContent = t.main; $('#hSub').textContent = t.sub; };
+  $(s).onchange = () => setTheme(themeNow()).catch(e => toast(failMsg(e)));
+}
+setter.onclose = () => { document.body.append($('#toast')); render(); };
+
 /* ---------- 칸 이름 바꾸기 ---------- */
 const namer = $('#namer');
 function openNames() {
@@ -528,7 +556,7 @@ async function exportAll() {
     files.push({ name: file, blob: im.blob });
     return { id: im.id, name: im.name, caption: im.caption || '', type: im.blob.type, file };
   }) }));
-  files.unshift({ name: 'data.json', blob: new Blob([JSON.stringify({ app: 'my-archive', version: 1, names: names?.labels || {}, boxes: boxes(), hidden: hiddenBoxes(), items: data }, null, 1)]) });
+  files.unshift({ name: 'data.json', blob: new Blob([JSON.stringify({ app: 'my-archive', version: 1, names: names?.labels || {}, boxes: boxes(), hidden: hiddenBoxes(), theme: names?.theme, stickers: names?.stickers, pics: names?.pics, items: data }, null, 1)]) });
   const zip = await Zip.create(files);
   const d = new Date(at), p = n => String(n).padStart(2, '0');
   download(zip, `my-archive-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.zip`);
@@ -555,8 +583,9 @@ async function importAll(file) {
     list.push(clean(r, images));
   }
   // 설정은 합치되, 이 기기에서 이미 정한 것을 우선한다
-  const old = cleanSettings({ labels: data.names, boxes: data.boxes, hidden: data.hidden });
-  const next = cleanSettings({ labels: { ...old.labels, ...names?.labels }, boxes: [...boxes(), ...old.boxes], hidden: names ? hiddenBoxes() : old.hidden });
+  const old = cleanSettings({ labels: data.names, boxes: data.boxes, hidden: data.hidden, theme: data.theme, stickers: data.stickers, pics: data.pics });
+  const next = cleanSettings({ labels: { ...old.labels, ...names?.labels }, boxes: [...boxes(), ...old.boxes], hidden: names ? hiddenBoxes() : old.hidden,
+    theme: names?.theme?.main ? names.theme : old.theme, ...(names?.stickers?.length ? { stickers: names.stickers, pics: names.pics } : { stickers: old.stickers, pics: old.pics }) });
   if (JSON.stringify(next) !== JSON.stringify(cleanSettings(names || {}))) await saveSettings(next);
   if (list.length) await put(...list);
   toast(list.length ? `자료 ${list.length}개를 불러왔어요.` : '이미 모두 보관함에 있는 자료예요.');
@@ -573,6 +602,9 @@ const acts = {
   menu: () => document.body.classList.toggle('nav-open'),
   google: () => Sync.button(), logout: () => Sync.logout(),
   boxes: () => { document.body.classList.remove('nav-open'); $('#boxForm').reset(); drawBoxes(); boxer.showModal(); },
+  settings: () => { document.body.classList.remove('nav-open'); drawSettings(); setter.showModal(); },
+  closeSettings: () => setter.close(),
+  deco: () => { setter.close(); scrollTo(0, 0); Deco.open(); }, decoDone: () => Deco.close(), stkUpload: () => $('#stkFile').click(),
   closeBoxes: () => boxer.close(),
   names: openNames, closeNames: () => namer.close(),
   resetNames: () => $('#nameFields').querySelectorAll('input').forEach(i => { i.value = ''; }),
@@ -615,6 +647,10 @@ document.addEventListener('click', async e => {
       drawTags();
       $('#tagPick').querySelector(`[data-pick="${CSS.escape(d.pick)}"]`)?.focus();
     }
+    else if (d.preset) { const [, main, sub] = Theme.PRESETS[d.preset]; await setTheme({ main, sub }); $('#presets').querySelector(`[data-preset="${d.preset}"]`).focus(); }
+    else if (d.stkAdd) Deco.add(d.stkAdd);
+    else if (d.stkTool) Deco.tool(d.stkTool);
+    else if (d.stkPic) Deco.dropPic(d.stkPic);
     else if (d.boxDel) await removeBox(d.boxDel);
     else if (d.boxAdd) { await saveSettings({ hidden: hiddenBoxes().filter(k => k !== d.boxAdd) }); drawBoxes(); }
     else if (d.boxName) {
@@ -654,6 +690,7 @@ addEventListener('drop', e => {
 addEventListener('paste', e => { if (e.clipboardData.files.length && !viewer.open) { e.preventDefault(); addFiles(e.clipboardData.files); } });
 addEventListener('beforeunload', e => { if (editor.open && snapshot() !== initial) e.preventDefault(); });
 
+Deco.init();
 (async () => {
   try { await switchDb(Sync.account()); Sync.init(); }
   catch { render(); toast('이 브라우저에서는 저장소를 쓸 수 없어요. 시크릿 모드라면 일반 창에서 열어 주세요.'); }
