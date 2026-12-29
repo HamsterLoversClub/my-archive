@@ -64,7 +64,7 @@ const Sync = (() => {
       const target = await openDb(email);
       if (move) {
         const has = await readAll(target), ids = new Set(has.map(i => i.id));
-        await write(s => guest.filter(i => !ids.has(i.id)).forEach(i => s.put({ ...i, synced: undefined })), target);
+        await write(s => [...guest, ...(names ? [names] : [])].filter(i => !ids.has(i.id)).forEach(i => s.put({ ...i, synced: undefined })), target);
         await write(s => s.clear(), before);
       }
       target.close();
@@ -83,7 +83,7 @@ const Sync = (() => {
   }
   async function logout() {
     if (running) return toast('동기화가 끝난 뒤 다시 눌러 주세요.');
-    const dirty = [...items, ...tombs.values()].some(i => i.rev !== i.synced);
+    const dirty = [...items, ...tombs.values(), ...(names ? [names] : [])].some(i => i.rev !== i.synced);
     const wipe = db && items.length && !dirty && confirm('이 기기에 있는 자료도 지울까요?\n\nGoogle Drive에는 그대로 남아 있어서 다시 로그인하면 볼 수 있어요. 공용 컴퓨터라면 [확인]을 누르세요.\n\n[취소]를 누르면 화면에서는 사라지지만 이 기기에 남겨 두어 다음 로그인이 빨라요.');
     clearTimeout(timer);
     if (wipe) await write(s => s.clear());
@@ -121,7 +121,7 @@ const Sync = (() => {
       for (const f of r.files) {
         if (f.name.startsWith('img-')) imgs.set(f.name.slice(4), f.id);
         else if (f.name.startsWith('item-')) {
-          const id = f.name.slice(5), rec = { file: f.id, rev: +f.appProperties?.rev || 0, deleted: f.appProperties?.deleted === '1' };
+          const id = f.name.slice(5), rec = { id, file: f.id, rev: +f.appProperties?.rev || 0, deleted: f.appProperties?.deleted === '1' };
           if (!recs.has(id) || recs.get(id).rev < rec.rev) recs.set(id, rec);
         }
       }
@@ -139,12 +139,12 @@ const Sync = (() => {
   }
   const fetchBlob = async f => (await call(`${API}/${f}?alt=media`)).blob();
 
-  const content = i => JSON.stringify([i.type, i.title, i.body, i.link, i.collection, i.tags, i.photoLayout, i.images.map(m => [m.id, m.caption || ''])]);
-  const local = id => items.find(i => i.id === id) || tombs.get(id);
+  const content = i => JSON.stringify([i.type, i.title, i.body, i.link, i.collection, i.tags, i.photoLayout, i.model || '', i.negative || '', i.memo || '', i.images.map(m => [m.id, m.caption || ''])]);
+  const local = id => id === NAMES_ID ? names : items.find(i => i.id === id) || tombs.get(id);
 
   async function push(rec, r, imgs) {
-    if (!rec.deleted) for (const m of rec.images) if (!imgs.has(m.id)) imgs.set(m.id, await upload({ name: 'img-' + m.id }, m.blob));
-    const { synced, gone = [], images, ...rest } = rec;
+    if (!rec.deleted) for (const m of rec.images || []) if (!imgs.has(m.id)) imgs.set(m.id, await upload({ name: 'img-' + m.id }, m.blob));
+    const { synced, gone = [], images = [], ...rest } = rec;
     const body = rec.deleted ? { id: rec.id, deleted: true } : { ...rest, images: images.map(m => ({ id: m.id, name: m.name, caption: m.caption || '', type: m.blob.type })) };
     await upload({ name: 'item-' + rec.id, appProperties: { rev: String(rec.rev), deleted: rec.deleted ? '1' : '0' } }, new Blob([JSON.stringify(body)], { type: 'application/json' }), r?.file);
     // 이번에 빠진 사진을 Drive에서도 정리 (실패해도 자료에는 영향 없음)
@@ -155,6 +155,7 @@ const Sync = (() => {
   async function fetchItem(r, imgs, have) {
     const d = JSON.parse(await (await fetchBlob(r.file)).text());
     if (d.deleted) return null;
+    if (r.id === NAMES_ID) return { id: NAMES_ID, settings: true, labels: cleanNames(d.labels), rev: r.rev, synced: r.rev, gone: [] };
     const mine = new Map((have?.images || []).map(m => [m.id, m])), images = [];
     for (const m of d.images || []) {
       if (mine.has(m.id)) { images.push({ ...mine.get(m.id), caption: str(m.caption) }); continue; }
@@ -174,7 +175,7 @@ const Sync = (() => {
     if (r.deleted) { await store({ id, deleted: true, rev: r.rev, synced: r.rev }); return; }
     const theirs = await fetchItem(r, imgs, l?.deleted ? null : l);
     if (!theirs || local(id)?.rev !== l?.rev) { again = true; return; } // 그 사이 여기서 바뀌었으면 다음 차례에
-    if (mineNew && !l.deleted && content(l) !== content(theirs)) {
+    if (mineNew && !l.deleted && !l.settings && content(l) !== content(theirs)) {
       // 양쪽에서 고친 자료: 어느 쪽도 버리지 않고 이 기기의 것을 사본으로 남긴다
       const copy = { ...l, id: uid(), title: titleOf(l) + ' (사본)', images: l.images.map(m => ({ ...m, id: uid() })), synced: undefined, gone: [] };
       await store(theirs, copy);
@@ -192,7 +193,7 @@ const Sync = (() => {
     let failed;
     const work = async () => {
       const { recs, imgs } = await listRemote();
-      for (const id of new Set([...recs.keys(), ...items.map(i => i.id), ...tombs.keys()])) {
+      for (const id of new Set([...recs.keys(), ...items.map(i => i.id), ...tombs.keys(), ...(names ? [NAMES_ID] : [])])) {
         try { await one(id, recs.get(id), imgs); }
         catch (e) { failed = e; if (!valid() || e instanceof TypeError || /부족/.test(e.message)) break; }
       }

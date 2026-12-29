@@ -71,41 +71,53 @@
         <button data-layout="list" aria-label="목록형으로 보기"><svg><use href="#i-list"/></svg><span>목록형</span></button>
       </div>
     </div>
+    <section id="folders" aria-label="태그 폴더" hidden></section>
     <section id="items" aria-label="자료"></section>
   </main>
 </div>
 
 <dialog id="editor" aria-labelledby="edTitle">
   <form id="form" novalidate>
-    <div class="dhead"><h2 id="edTitle">새 자료</h2><button type="button" class="icon" data-act="closeEditor" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
+    <div class="dhead"><div class="dt"><h2 id="edTitle">새 자료 추가</h2><p id="edSub"></p></div><button type="button" class="icon" data-act="closeEditor" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
     <div class="dbody">
       <fieldset class="types"><legend class="sr">종류</legend>
         <label><input type="radio" name="type" value="photo"><span><svg><use href="#i-photo"/></svg>사진</span></label>
         <label><input type="radio" name="type" value="prompt"><span><svg><use href="#i-prompt"/></svg>프롬프트</span></label>
         <label><input type="radio" name="type" value="note"><span><svg><use href="#i-note"/></svg>메모</span></label>
       </fieldset>
-      <label class="f">제목<input name="title" autocomplete="off" placeholder="비워 두면 내용 첫 줄이 제목이 돼요"></label>
-      <div class="f"><span id="photoLabel">사진</span>
-        <div id="thumbs"></div>
-        <label class="drop" id="drop"><input id="files" type="file" accept="image/*" multiple class="sr"><svg><use href="#i-photo"/></svg><span>눌러서 고르거나, 끌어다 놓거나, 붙여넣기(Ctrl+V)</span></label>
-        <fieldset class="types" id="plBox" hidden><legend class="sr">사진 배치</legend>
-          <label><input type="radio" name="photoLayout" value="gallery"><span><svg><use href="#i-grid"/></svg>갤러리형</span></label>
-          <label><input type="radio" name="photoLayout" value="list"><span><svg><use href="#i-list"/></svg>목록형</span></label>
-        </fieldset>
+      <div class="rename"><button type="button" data-act="names">칸 이름 바꾸기</button></div>
+      <div id="fields">
+        <label class="f" data-f="title"><span data-label="title"></span><input name="title" autocomplete="off"></label>
+        <div class="f" data-f="photo"><span class="row"><span data-label="photo"></span><span id="photoCount"></span></span>
+          <div id="thumbs"></div>
+          <label class="drop" id="drop"><input id="files" type="file" accept="image/*" multiple class="sr"><svg><use href="#i-up"/></svg><b>클릭하거나 이미지를 끌어다 놓으세요</b><span id="dropHint"></span></label>
+          <fieldset class="types" id="plBox" hidden><legend class="sr">사진 배치</legend>
+            <label><input type="radio" name="photoLayout" value="gallery"><span><svg><use href="#i-grid"/></svg>갤러리형</span></label>
+            <label><input type="radio" name="photoLayout" value="list"><span><svg><use href="#i-list"/></svg>목록형</span></label>
+          </fieldset>
+        </div>
+        <label class="f" data-f="body"><span data-label="body"></span><textarea name="body" rows="6"></textarea></label>
+        <label class="f" data-f="negative"><span data-label="negative"></span><textarea name="negative" rows="3" placeholder="Undesired content…"></textarea></label>
+        <label class="f" data-f="memo"><span data-label="memo"></span><textarea name="memo" rows="4" placeholder="시드, 설정, 작업 기록, 참고 링크 등"></textarea></label>
+        <label class="f" data-f="collection"><span data-label="collection"></span><input name="collection" list="colList" autocomplete="off"></label>
+        <label class="f" data-f="model"><span data-label="model"></span><input name="model" list="modelList" autocomplete="off" placeholder="예: NovelAI V5 Full"></label>
+        <div class="f" data-f="tags"><label><span data-label="tags"></span><input name="tags" autocomplete="off"></label><div id="tagPick" role="group" aria-label="쓰던 태그 고르기"></div></div>
+        <label class="f" data-f="link"><span data-label="link"></span><input name="link" type="url" inputmode="url" autocomplete="off" placeholder="https://"></label>
       </div>
-      <label class="f"><span id="bodyLabel">내용</span><textarea name="body" rows="7"></textarea></label>
-      <div class="two">
-        <label class="f">컬렉션<input name="collection" list="colList" autocomplete="off" placeholder="예: 여행, 디자인"></label>
-        <label class="f">태그<input name="tags" autocomplete="off" placeholder="쉼표로 구분"></label>
-      </div>
-      <datalist id="colList"></datalist>
-      <label class="f">링크<input name="link" type="url" inputmode="url" autocomplete="off" placeholder="https://"></label>
+      <datalist id="colList"></datalist><datalist id="modelList"></datalist>
       <label class="check"><input type="checkbox" name="fav"> 즐겨찾기에 추가</label>
     </div>
-    <div class="dfoot"><p id="err" role="alert"></p><button type="button" class="btn ghost" data-act="closeEditor">취소</button><button class="btn" id="save">저장</button></div>
+    <div class="dfoot"><p id="err" role="alert"></p><button type="button" class="btn ghost" data-act="closeEditor">취소</button><button class="btn" id="save">저장하기</button></div>
   </form>
 </dialog>
 
+<dialog id="namer" aria-labelledby="nTitle">
+  <form id="nameForm">
+    <div class="dhead"><h2 id="nTitle"></h2><button type="button" class="icon" data-act="closeNames" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
+    <div class="dbody"><p class="hint" id="nHint"></p><div id="nameFields"></div></div>
+    <div class="dfoot"><button type="button" class="btn ghost" data-act="resetNames" style="margin-right:auto">기본 이름으로</button><button type="button" class="btn ghost" data-act="closeNames">취소</button><button class="btn">이름 저장</button></div>
+  </form>
+</dialog>
 <dialog id="viewer" aria-labelledby="vTitle"></dialog>
 <input id="restore" type="file" accept=".zip,application/zip" hidden>
 <div id="toast" role="status" hidden></div>
