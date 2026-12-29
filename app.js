@@ -87,9 +87,17 @@ const cleanSettings = d => {
       .filter(b => /^b[a-z0-9]+$/.test(b.id) && b.name && !seen.has(b.id) && seen.add(b.id)),
     hidden: (Array.isArray(d.hidden) ? d.hidden : []).filter(k => k === 'fav' || Object.hasOwn(TYPES, k)),
     order: [...new Set((Array.isArray(d.order) ? d.order : []).filter(k => k === 'fav' || Object.hasOwn(TYPES, k) || /^b[a-z0-9]+$/.test(k)))].slice(0, 300),
-    theme: Theme.clean(d.theme), ...Deco.clean(d),
+    look: cleanLook(d.look), theme: Theme.clean(d.theme), ...Deco.clean(d),
   };
 };
+// 보기 설정: ratio 썸네일 비율(''는 기본), size 크기, hide 제목·날짜를 숨긴 메뉴들
+const RATIOS = ['1:1', '4:3', '3:2', '16:9', '16:8', '3:4', '2:3', '9:16'];
+const SIZES = { s: '작게', m: '보통', l: '크게' };
+const cleanLook = d => ({
+  ratio: RATIOS.includes(d?.ratio) ? d.ratio : '', size: Object.hasOwn(SIZES, d?.size) ? d.size : 'm',
+  hide: [...new Set((Array.isArray(d?.hide) ? d.hide : []).filter(k => /^(all|fav|col|photo|prompt|note|b[a-z0-9]+)$/.test(k)))].slice(0, 300),
+});
+const look = () => cleanLook(names?.look);
 const saveSettings = patch => put({ id: NAMES_ID, settings: true, ...cleanSettings({ ...names, ...patch }) });
 
 const nameOf = (type, f) => customName(type, f) || defaultName(type, f);
@@ -209,18 +217,21 @@ function visible() {
   }).sort(by);
 }
 
+// 사진이 있는 자료만 제목·날짜를 숨긴다 (글만 있는 자료는 알아볼 수 없게 되므로)
+const bare = () => layoutNow() !== 'list' && look().hide.includes(view.kind);
+const layoutNow = () => isBox(view.kind) && baseOf(view.kind) === 'photo' ? prefs.photo : prefs.layout;
 function card(i) {
   const im = i.images[0];
   const face = im ? `<img class="pic" loading="lazy" alt="" src="${thumbUrl(im)}">`
     : `<span class="quote">${icon(i.type)}<em>${esc(i.body.slice(0, 400))}</em></span>`;
-  return `<article class="card ${i.type}"><button class="open" data-open="${esc(i.id)}">${face}
-    <span class="info"><b>${esc(titleOf(i))}</b><span class="meta">${icon(i.type)}<span>${[label(keyOf(i)), i.collection, day(i.updated)].filter(Boolean).map(esc).join(' · ')}</span></span>${isBox(view.kind) && baseOf(view.kind) === 'photo' && i.images.length > 1 ? `<span class="strip">${i.images.slice(1, 7).map(m => `<img alt="" src="${thumbUrl(m)}">`).join('')}</span>` : ''}</span></button>
+  return `<article class="card ${i.type}"><button class="open" data-open="${esc(i.id)}" ${im && bare() ? `aria-label="${esc(titleOf(i))}"` : ''}>${face}
+    ${im && bare() ? '' : `<span class="info"><b>${esc(titleOf(i))}</b><span class="meta">${icon(i.type)}<span>${[label(keyOf(i)), i.collection, day(i.updated)].filter(Boolean).map(esc).join(' · ')}</span></span>${isBox(view.kind) && baseOf(view.kind) === 'photo' && i.images.length > 1 ? `<span class="strip">${i.images.slice(1, 7).map(m => `<img alt="" src="${thumbUrl(m)}">`).join('')}</span>` : ''}</span>`}</button>
     <button class="star" data-fav="${esc(i.id)}" aria-pressed="${i.fav}" aria-label="즐겨찾기: ${esc(titleOf(i))}">${icon('fav')}</button></article>`;
 }
 
 // 사진 갤러리: 자료에 든 사진을 자르지 않은 비율로 한 장씩
 const tiles = i => i.images.length
-  ? i.images.map(m => `<button data-open="${esc(i.id)}"><img alt="" src="${thumbUrl(m)}"><span>${esc(titleOf(i))}</span></button>`).join('')
+  ? i.images.map(m => `<button data-open="${esc(i.id)}"><img alt="${bare() ? esc(titleOf(i)) : ''}" src="${thumbUrl(m)}">${bare() ? '' : `<span>${esc(titleOf(i))}</span>`}</button>`).join('')
   : `<button class="none" data-open="${esc(i.id)}">${icon('photo')}<span>${esc(titleOf(i))}</span></button>`;
 
 function render() {
@@ -262,11 +273,20 @@ function render() {
   const photos = isBox(view.kind) && baseOf(view.kind) === 'photo', layout = photos ? prefs.photo : prefs.layout;
   $('.seg').classList.toggle('wide', photos);
   document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', b.dataset.layout === layout));
+  drawLook();
   const list = visible();
   $('#count').textContent = list.length;
   const box = $('#items');
   if (list.length) {
+    const { ratio, size } = look(), [w, h] = (ratio || '1:1').split(':').map(Number), base = photos ? 84 : 56;
+    box.style.setProperty('--ratio', `${w} / ${h}`);
+    // 목록형은 넓이를 비슷하게 유지하며 비율만 바꾼다
+    box.style.setProperty('--lw', Math.round(base * Math.sqrt(w / h)) + 'px');
+    box.style.setProperty('--lh', Math.round(base * Math.sqrt(h / w)) + 'px');
     box.className = layout === 'list' ? (photos ? 'list photos' : 'list') : photos ? 'gallery' : 'grid';
+    box.classList.add('size-' + size);
+    box.classList.toggle('ratio', !!ratio);
+    box.classList.toggle('bare', bare());
     box.innerHTML = list.map(photos && layout !== 'list' ? tiles : card).join('');
     return;
   }
@@ -280,6 +300,35 @@ function render() {
         ? `<div class="empty">${art}<h2>즐겨찾기한 자료가 없어요</h2><p>자료에 있는 별을 누르면 여기에 모여요.</p></div>`
         : `<div class="empty">${art}<h2>아직 ${esc(viewInfo(view.kind)[0])} 자료가 없어요</h2><p>첫 번째 자료를 등록해 보세요.</p><button class="btn" data-act="new">${icon('plus')}새 자료</button></div>`;
 }
+
+function drawLook() {
+  const l = look(), list = layoutNow() === 'list';
+  const pick = (kind, opts, cur) => opts.map(([v, body]) => `<button type="button" data-look-${kind}="${v}" aria-pressed="${v === cur}">${body}</button>`).join('');
+  $('#lookRatio').innerHTML = pick('ratio', [['', '<i class="auto"></i>기본'], ...RATIOS.map(r => {
+    const [w, h] = r.split(':').map(Number), k = 24 / Math.max(w, h);
+    return [r, `<i style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"></i>${r}`];
+  })], l.ratio);
+  $('#lookSize').innerHTML = pick('size', Object.entries(SIZES), l.size);
+  $('#lookSizeRow').hidden = list;
+  $('#lookInfo').checked = list || !l.hide.includes(view.kind);
+  $('#lookInfo').disabled = list;
+  const name = view.kind === 'col' ? '컬렉션' : viewInfo(view.kind)[0];
+  $('#lookNote').textContent = list ? '목록형에서는 항상 보여요.' : `'${name}' 화면에만 적용돼요.`;
+}
+async function setLook(patch, focus) {
+  await saveSettings({ look: { ...look(), ...patch } });
+  if (focus) $('#lookBox').querySelector(focus)?.focus();
+}
+function toggleLook(open = $('#lookBox').hidden) {
+  $('#lookBox').hidden = !open;
+  $('#lookBtn').setAttribute('aria-expanded', open);
+}
+$('#lookInfo').onchange = e => {
+  const hide = look().hide.filter(k => k !== view.kind);
+  setLook({ hide: e.target.checked ? hide : [...hide, view.kind] }).catch(x => { toast(failMsg(x)); drawLook(); });
+};
+document.addEventListener('pointerdown', e => { if (!$('#lookBox').hidden && !e.target.closest('#lookBox, #lookBtn')) toggleLook(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lookBox').hidden) { toggleLook(false); $('#lookBtn').focus(); } });
 
 let toastTimer;
 function toast(msg, label, fn) {
@@ -617,7 +666,7 @@ async function exportAll() {
     files.push({ name: file, blob: im.blob });
     return { id: im.id, name: im.name, caption: im.caption || '', type: im.blob.type, file };
   }) }));
-  files.unshift({ name: 'data.json', blob: new Blob([JSON.stringify({ app: 'my-archive', version: 1, names: names?.labels || {}, boxes: boxes(), hidden: hiddenBoxes(), order: names?.order, theme: names?.theme, stickers: names?.stickers, pics: names?.pics, items: data }, null, 1)]) });
+  files.unshift({ name: 'data.json', blob: new Blob([JSON.stringify({ app: 'my-archive', version: 1, names: names?.labels || {}, boxes: boxes(), hidden: hiddenBoxes(), order: names?.order, look: names?.look, theme: names?.theme, stickers: names?.stickers, pics: names?.pics, items: data }, null, 1)]) });
   const zip = await Zip.create(files);
   const d = new Date(at), p = n => String(n).padStart(2, '0');
   download(zip, `my-archive-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.zip`);
@@ -644,8 +693,8 @@ async function importAll(file) {
     list.push(clean(r, images));
   }
   // 설정은 합치되, 이 기기에서 이미 정한 것을 우선한다
-  const old = cleanSettings({ labels: data.names, boxes: data.boxes, hidden: data.hidden, order: data.order, theme: data.theme, stickers: data.stickers, pics: data.pics });
-  const next = cleanSettings({ labels: { ...old.labels, ...names?.labels }, boxes: [...boxes(), ...old.boxes], hidden: names ? hiddenBoxes() : old.hidden, order: names?.order?.length ? names.order : old.order,
+  const old = cleanSettings({ labels: data.names, boxes: data.boxes, hidden: data.hidden, order: data.order, look: data.look, theme: data.theme, stickers: data.stickers, pics: data.pics });
+  const next = cleanSettings({ labels: { ...old.labels, ...names?.labels }, boxes: [...boxes(), ...old.boxes], hidden: names ? hiddenBoxes() : old.hidden, order: names?.order?.length ? names.order : old.order, look: names?.look || old.look,
     theme: names?.theme?.main ? names.theme : old.theme, ...(names?.stickers?.length ? { stickers: names.stickers, pics: names.pics } : { stickers: old.stickers, pics: old.pics }) });
   if (JSON.stringify(next) !== JSON.stringify(cleanSettings(names || {}))) await saveSettings(next);
   if (list.length) await put(...list);
@@ -663,6 +712,7 @@ const acts = {
   menu: () => document.body.classList.toggle('nav-open'),
   google: () => Sync.button(), logout: () => Sync.logout(),
   boxes: () => { document.body.classList.remove('nav-open'); $('#boxForm').reset(); drawBoxes(); boxer.showModal(); },
+  look: () => toggleLook(),
   settings: () => { document.body.classList.remove('nav-open'); drawSettings(); setter.showModal(); },
   closeSettings: () => setter.close(),
   deco: () => { setter.close(); scrollTo(0, 0); Deco.open(); }, decoDone: () => Deco.close(), stkUpload: () => $('#stkFile').click(),
@@ -712,6 +762,8 @@ document.addEventListener('click', async e => {
     else if (d.stkAdd) Deco.add(d.stkAdd);
     else if (d.stkTool) Deco.tool(d.stkTool);
     else if (d.stkPic) Deco.dropPic(d.stkPic);
+    else if (d.lookRatio !== undefined) await setLook({ ratio: d.lookRatio }, `[data-look-ratio="${d.lookRatio}"]`);
+    else if (d.lookSize) await setLook({ size: d.lookSize }, `[data-look-size="${d.lookSize}"]`);
     else if (d.boxDel) await removeBox(d.boxDel);
     else if (d.boxAdd) { await saveSettings({ hidden: hiddenBoxes().filter(k => k !== d.boxAdd) }); drawBoxes(); }
     else if (d.boxName) {
