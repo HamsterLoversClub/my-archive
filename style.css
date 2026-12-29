@@ -54,14 +54,12 @@ h1{font-size:34px;font-weight:800;letter-spacing:-.05em;line-height:1.35}
 .search:focus-within{border-color:var(--accent)}
 .search svg{width:17px;height:17px}
 .search input{border:0;outline:0;background:none;width:100%;min-width:0;color:var(--ink);font-size:14px}
-.tools{display:flex;align-items:center;height:40px;padding:0 3px;border:1px solid var(--line);border-radius:10px;background:#fff;flex:none}
-select{height:32px;padding:0 30px 0 11px;border:0;border-radius:7px;font-size:14px;appearance:none;cursor:pointer;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f6f7d' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/14px}
-.seg{display:flex;align-items:center;gap:2px;margin:0 4px 0 2px}
-.seg::before,.seg::after{content:"";width:1px;height:18px;margin:0 4px;background:var(--line)}.seg::after{margin-right:0}
-.seg button,.look{display:grid;place-items:center;width:34px;height:32px;border-radius:7px;color:var(--mute);flex:none}
-.tools svg{width:18px;height:18px}
-.tools button:not([aria-pressed=true],[aria-expanded=true]):hover{background:var(--soft)}
-.tools [aria-pressed=true],.tools [aria-expanded=true]{background:var(--tint);color:var(--accent-ink)}
+select{height:40px;padding:0 30px 0 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;appearance:none;cursor:pointer;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f6f7d' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/14px}
+.look{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px 0 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;font-weight:600;flex:none}
+.look svg{width:16px;height:16px;color:var(--mute);transition:transform .15s}
+.look[aria-expanded=true]{border-color:var(--ring);color:var(--accent-ink)}.look[aria-expanded=true] svg{transform:rotate(180deg);color:inherit}
+.lookRow{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;margin-bottom:10px}.lookRow>span{font-size:13.500px;font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg svg{width:17px;height:17px}#lookBox .seg button{flex-direction:row}
 
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:470px;padding:40px 20px;background:#fff;border:1px solid var(--line);border-radius:16px}
 .empty h2{font-size:21px;font-weight:600;letter-spacing:-.04em}
@@ -127,7 +125,7 @@ select{height:32px;padding:0 30px 0 11px;border:0;border-radius:7px;font-size:14
 #items.list.ratio .pic,#items.list.ratio .quote{width:var(--lw);height:var(--lh)}
 .bar{position:relative}
 #lookBox{position:absolute;z-index:4;top:calc(100% - 9px);right:0;width:min(372px,100%);padding:16px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #14102630}
-#lookBox h3{font-size:13.500px;font-weight:600;margin:0 0 8px}#lookSizeRow{margin-top:16px}
+#lookBox h3{font-size:13.500px;font-weight:600;margin:0 0 8px}#lookSizeRow{margin-top:16px}.lookRow+h3{padding-top:6px}
 #lookRatio{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 #lookSize{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #lookBox [aria-pressed]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:40px;border:1px solid var(--line);border-radius:9px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}

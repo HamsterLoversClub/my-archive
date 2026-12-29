@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#20202b">
 <title>나의 보관함</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20270105">
+<link rel="stylesheet" href="style.css?v=20270106">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -23,6 +23,7 @@
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-fold" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M4 20h16"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V5M7 9.500l5-5 5 5M4 20h16"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.300-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.300 4l2.700-2.500M21 20v-5.500h-5.500"/></symbol>
@@ -63,20 +64,18 @@
     <div class="bar">
       <p class="count" aria-live="polite"><b id="count">0</b> 개의 자료</p>
       <label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="검색" aria-label="제목, 내용, 태그 검색"></label>
-      <div class="tools">
-        <select id="sort" aria-label="정렬">
+      <button class="look" id="lookBtn" data-act="look" aria-expanded="false" aria-controls="lookBox">보기<svg><use href="#i-fold"/></svg></button>
+      <div id="lookBox" role="group" aria-label="보기 설정" hidden>
+        <label class="lookRow"><span>정렬</span><select id="sort">
           <option value="updated">최근 수정순</option>
           <option value="created">최근 등록순</option>
           <option value="oldest">오래된순</option>
           <option value="title">이름순</option>
-        </select>
-        <div class="seg" role="group" aria-label="보기 방식">
-          <button data-layout="grid" title="갤러리형" aria-label="갤러리형으로 보기"><svg><use href="#i-grid"/></svg></button>
-          <button data-layout="list" title="목록형" aria-label="목록형으로 보기"><svg><use href="#i-list"/></svg></button>
-        </div>
-        <button class="look" id="lookBtn" data-act="look" aria-label="보기 설정" title="보기 설정" aria-expanded="false" aria-controls="lookBox"><svg><use href="#i-gear"/></svg></button>
-      </div>
-      <div id="lookBox" role="group" aria-label="보기 설정" hidden>
+        </select></label>
+        <div class="lookRow"><span>모양</span><div class="seg" role="group" aria-label="보기 방식">
+          <button data-layout="grid"><svg><use href="#i-grid"/></svg>갤러리형</button>
+          <button data-layout="list"><svg><use href="#i-list"/></svg>목록형</button>
+        </div></div>
         <h3>썸네일 비율</h3>
         <div id="lookRatio" role="group" aria-label="썸네일 비율"></div>
         <div id="lookSizeRow"><h3>썸네일 크기</h3><div id="lookSize" role="group" aria-label="썸네일 크기"></div></div>
@@ -165,11 +164,11 @@
 <dialog id="viewer" aria-labelledby="vTitle"></dialog>
 <input id="restore" type="file" accept=".zip,application/zip" hidden>
 <div id="toast" role="status" hidden></div>
-<script src="zip.js?v=20270105"></script>
-<script src="config.js?v=20270105"></script>
-<script src="sync.js?v=20270105"></script>
-<script src="stickers.js?v=20270105"></script>
-<script src="deco.js?v=20270105"></script>
-<script src="app.js?v=20270105"></script>
+<script src="zip.js?v=20270106"></script>
+<script src="config.js?v=20270106"></script>
+<script src="sync.js?v=20270106"></script>
+<script src="stickers.js?v=20270106"></script>
+<script src="deco.js?v=20270106"></script>
+<script src="app.js?v=20270106"></script>
 </body>
 </html>
