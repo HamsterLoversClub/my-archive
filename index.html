@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#20202b">
 <title>나의 보관함</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20270103">
+<link rel="stylesheet" href="style.css?v=20270104">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -63,17 +63,19 @@
     <div class="bar">
       <p class="count" aria-live="polite"><b id="count">0</b> 개의 자료</p>
       <label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="검색" aria-label="제목, 내용, 태그 검색"></label>
-      <select id="sort" aria-label="정렬">
-        <option value="updated">최근 수정순</option>
-        <option value="created">최근 등록순</option>
-        <option value="oldest">오래된순</option>
-        <option value="title">이름순</option>
-      </select>
-      <div class="seg" role="group" aria-label="보기 방식">
-        <button data-layout="grid" aria-label="갤러리형으로 보기"><svg><use href="#i-grid"/></svg><span>갤러리형</span></button>
-        <button data-layout="list" aria-label="목록형으로 보기"><svg><use href="#i-list"/></svg><span>목록형</span></button>
+      <div class="tools">
+        <select id="sort" aria-label="정렬">
+          <option value="updated">최근 수정순</option>
+          <option value="created">최근 등록순</option>
+          <option value="oldest">오래된순</option>
+          <option value="title">이름순</option>
+        </select>
+        <div class="seg" role="group" aria-label="보기 방식">
+          <button data-layout="grid" title="갤러리형" aria-label="갤러리형으로 보기"><svg><use href="#i-grid"/></svg></button>
+          <button data-layout="list" title="목록형" aria-label="목록형으로 보기"><svg><use href="#i-list"/></svg></button>
+        </div>
+        <button class="look" id="lookBtn" data-act="look" aria-label="보기 설정" title="보기 설정" aria-expanded="false" aria-controls="lookBox"><svg><use href="#i-gear"/></svg></button>
       </div>
-      <button class="look" id="lookBtn" data-act="look" aria-label="보기 설정" title="보기 설정" aria-expanded="false" aria-controls="lookBox"><svg><use href="#i-gear"/></svg></button>
       <div id="lookBox" role="group" aria-label="보기 설정" hidden>
         <h3>썸네일 비율</h3>
         <div id="lookRatio" role="group" aria-label="썸네일 비율"></div>
@@ -163,11 +165,11 @@
 <dialog id="viewer" aria-labelledby="vTitle"></dialog>
 <input id="restore" type="file" accept=".zip,application/zip" hidden>
 <div id="toast" role="status" hidden></div>
-<script src="zip.js?v=20270103"></script>
-<script src="config.js?v=20270103"></script>
-<script src="sync.js?v=20270103"></script>
-<script src="stickers.js?v=20270103"></script>
-<script src="deco.js?v=20270103"></script>
-<script src="app.js?v=20270103"></script>
+<script src="zip.js?v=20270104"></script>
+<script src="config.js?v=20270104"></script>
+<script src="sync.js?v=20270104"></script>
+<script src="stickers.js?v=20270104"></script>
+<script src="deco.js?v=20270104"></script>
+<script src="app.js?v=20270104"></script>
 </body>
 </html>

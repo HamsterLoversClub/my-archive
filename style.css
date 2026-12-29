@@ -50,14 +50,18 @@ h1{font-size:34px;font-weight:800;letter-spacing:-.05em;line-height:1.35}
 .bar{display:flex;align-items:center;gap:12px;padding:17px 0}
 .count{color:var(--mute);font-size:14px;white-space:nowrap;margin-right:auto}
 .count b{color:var(--ink)}
-.search{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;flex:0 1 240px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--mute)}
+.search{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;flex:0 1 240px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:10px;color:var(--mute)}
 .search:focus-within{border-color:var(--accent)}
 .search svg{width:17px;height:17px}
 .search input{border:0;outline:0;background:none;width:100%;min-width:0;color:var(--ink);font-size:14px}
-select{height:38px;padding:0 34px 0 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f6f7d' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/15px}
-.seg{display:flex;padding:3px;background:#edecf3;border-radius:9px}
-.seg button{display:grid;place-items:center;width:35px;height:32px;border-radius:7px;color:var(--mute)}
-.seg [aria-pressed=true]{background:#fff;color:var(--accent-ink);box-shadow:0 1px 3px #2a224022}
+.tools{display:flex;align-items:center;height:40px;padding:0 3px;border:1px solid var(--line);border-radius:10px;background:#fff;flex:none}
+select{height:32px;padding:0 30px 0 11px;border:0;border-radius:7px;font-size:14px;appearance:none;cursor:pointer;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f6f7d' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/14px}
+.seg{display:flex;align-items:center;gap:2px;margin:0 4px 0 2px}
+.seg::before,.seg::after{content:"";width:1px;height:18px;margin:0 4px;background:var(--line)}.seg::after{margin-right:0}
+.seg button,.look{display:grid;place-items:center;width:34px;height:32px;border-radius:7px;color:var(--mute);flex:none}
+.tools svg{width:18px;height:18px}
+.tools button:not([aria-pressed=true],[aria-expanded=true]):hover{background:var(--soft)}
+.tools [aria-pressed=true],.tools [aria-expanded=true]{background:var(--tint);color:var(--accent-ink)}
 
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:470px;padding:40px 20px;background:#fff;border:1px solid var(--line);border-radius:16px}
 .empty h2{font-size:21px;font-weight:600;letter-spacing:-.04em}
@@ -100,8 +104,6 @@ select{height:38px;padding:0 34px 0 12px;border:1px solid var(--line);border-rad
 .grid .quote svg{display:none}.list .quote em{display:none}
 .quote em{font-style:normal}
 
-.seg.wide button{display:flex;align-items:center;gap:6px;width:auto;padding:0 11px;font-size:13.500px;font-weight:600;white-space:nowrap}
-.seg.wide svg{width:17px;height:17px}.seg:not(.wide) span{display:none}
 .gallery{display:flex;flex-wrap:wrap;gap:8px}
 .gallery::after{content:"";flex:1000 1 0}
 .gallery button{position:relative;flex:1 1 auto;height:var(--gh,210px);min-width:90px;max-width:100%;border-radius:9px;overflow:hidden;background:var(--tint)}
@@ -124,8 +126,6 @@ select{height:38px;padding:0 34px 0 12px;border:1px solid var(--line);border-rad
 #items.gallery.ratio img{position:absolute;inset:0}
 #items.list.ratio .pic,#items.list.ratio .quote{width:var(--lw);height:var(--lh)}
 .bar{position:relative}
-.look{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--mute);flex:none}
-.look[aria-expanded=true]{color:var(--accent-ink);border-color:var(--ring)}
 #lookBox{position:absolute;z-index:4;top:calc(100% - 9px);right:0;width:min(372px,100%);padding:16px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #14102630}
 #lookBox h3{font-size:13.500px;font-weight:600;margin:0 0 8px}#lookSizeRow{margin-top:16px}
 #lookRatio{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}

@@ -271,7 +271,6 @@ function render() {
   $('#last').classList.toggle('warn', pending);
 
   const photos = isBox(view.kind) && baseOf(view.kind) === 'photo', layout = photos ? prefs.photo : prefs.layout;
-  $('.seg').classList.toggle('wide', photos);
   document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', b.dataset.layout === layout));
   drawLook();
   const list = visible();
