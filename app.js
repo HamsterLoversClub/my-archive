@@ -71,7 +71,13 @@ const baseOf = key => Object.hasOwn(TYPES, key) ? key : boxBy(key)?.base || 'not
 const keyOf = i => i.box && boxBy(i.box) ? i.box : i.type;
 const label = key => TYPES[key] || boxBy(key)?.name || '';
 const isBox = key => Object.hasOwn(TYPES, key) || !!boxBy(key);
-const boxKeys = () => [...Object.keys(TYPES).filter(t => !hiddenBoxes().includes(t)), ...boxes().map(b => b.id)];
+// 메뉴 순서: 직접 정한 순서(names.order)를 따르고, 거기 없는 것은 기본 순서로 뒤에 붙인다
+const orderedKeys = () => {
+  const all = [...Object.keys(TYPES), ...boxes().map(b => b.id), 'fav'], order = names?.order || [];
+  return [...order.filter(k => all.includes(k)), ...all.filter(k => !order.includes(k))];
+};
+const menuKeys = () => orderedKeys().filter(k => !hiddenBoxes().includes(k));
+const boxKeys = () => menuKeys().filter(k => k !== 'fav');
 const viewInfo = key => VIEWS[key] || [label(key), label(key), '직접 만든 보관함.'];
 const cleanSettings = d => {
   const seen = new Set();
@@ -80,6 +86,7 @@ const cleanSettings = d => {
     boxes: (Array.isArray(d.boxes) ? d.boxes : []).map(b => ({ id: str(b?.id), name: str(b?.name).trim().slice(0, 20), base: Object.hasOwn(TYPES, b?.base) ? b.base : 'note' }))
       .filter(b => /^b[a-z0-9]+$/.test(b.id) && b.name && !seen.has(b.id) && seen.add(b.id)),
     hidden: (Array.isArray(d.hidden) ? d.hidden : []).filter(k => k === 'fav' || Object.hasOwn(TYPES, k)),
+    order: [...new Set((Array.isArray(d.order) ? d.order : []).filter(k => k === 'fav' || Object.hasOwn(TYPES, k) || /^b[a-z0-9]+$/.test(k)))].slice(0, 300),
     theme: Theme.clean(d.theme), ...Deco.clean(d),
   };
 };
@@ -227,7 +234,7 @@ function render() {
   if (!['all', 'col'].includes(view.kind) && (hiddenBoxes().includes(view.kind) || (view.kind !== 'fav' && !isBox(view.kind)))) view = { kind: 'all' };
   if (view.tag !== undefined && !items.some(i => inView(i, view))) view = { kind: view.kind };
   const n = v => items.filter(i => inView(i, v)).length;
-  $('#nav').innerHTML = ['all', ...boxKeys(), ...(hiddenBoxes().includes('fav') ? [] : ['fav'])].map(k =>
+  $('#nav').innerHTML = ['all', ...menuKeys()].map(k =>
     `<button class="nav" data-view="${k}" ${view.kind === k ? 'aria-current="page"' : ''}>${icon(boxBy(k) ? 'mark' : k)}<span>${esc(viewInfo(k)[0])}</span><i>${n({ kind: k })}</i></button>`).join('');
   $('#cols').innerHTML = cols.map(c =>
     `<button class="nav" data-col="${esc(c)}" ${view.kind === 'col' && view.name === c ? 'aria-current="page"' : ''}>${icon('folder')}<span>${esc(c)}</span><i>${n({ kind: 'col', name: c })}</i></button>`).join('')
@@ -461,10 +468,20 @@ const boxer = $('#boxer');
 function drawBoxes() {
   const n = k => items.filter(i => inView(i, { kind: k })).length;
   const row = (k, act) => `<div class="brow">${icon(boxBy(k) ? 'mark' : k)}<b>${esc(viewInfo(k)[0])}<small>${n(k)}개</small></b>${act}</div>`;
-  const shown = [...boxKeys(), ...(hiddenBoxes().includes('fav') ? [] : ['fav'])];
-  $('#boxList').innerHTML = '<h3>지금 보관함</h3>' + (shown.map(k => row(k,
-    `${boxBy(k) ? `<button data-box-name="${esc(k)}">이름 변경</button>` : ''}<button class="danger" data-box-del="${esc(k)}" aria-label="${esc(viewInfo(k)[0])} 보관함 제거">제거</button>`)).join('') || '<p class="hint">남은 보관함이 없어요. 자료는 전체 자료에서 볼 수 있어요.</p>')
+  const shown = menuKeys();
+  $('#boxList').innerHTML = '<h3>지금 보관함</h3>' + (shown.map((k, at) => row(k,
+    `<button class="mv" data-box-up="${esc(k)}" ${at ? '' : 'disabled'} aria-label="${esc(viewInfo(k)[0])} 위로">${icon('arrow-up')}</button><button class="mv" data-box-down="${esc(k)}" ${at < shown.length - 1 ? '' : 'disabled'} aria-label="${esc(viewInfo(k)[0])} 아래로">${icon('arrow-down')}</button>${boxBy(k) ? `<button data-box-name="${esc(k)}">이름 변경</button>` : ''}<button class="danger" data-box-del="${esc(k)}" aria-label="${esc(viewInfo(k)[0])} 보관함 제거">제거</button>`)).join('') || '<p class="hint">남은 보관함이 없어요. 자료는 전체 자료에서 볼 수 있어요.</p>')
     + (hiddenBoxes().length ? '<h3>제거한 기본 보관함</h3>' + hiddenBoxes().map(k => row(k, `<button data-box-add="${esc(k)}">다시 추가</button>`)).join('') : '');
+}
+async function moveBox(key, by) {
+  const shown = menuKeys(), other = shown[shown.indexOf(key) + by];
+  if (!other) return;
+  const order = orderedKeys(), a = order.indexOf(key), b = order.indexOf(other);
+  [order[a], order[b]] = [other, key];
+  await saveSettings({ order });
+  drawBoxes();
+  const find = d => $('#boxList').querySelector(`[data-box-${d}="${key}"]:not(:disabled)`);
+  (by < 0 ? find('up') || find('down') : find('down') || find('up'))?.focus();
 }
 async function removeBox(key) {
   const name = viewInfo(key)[0], box = boxBy(key), n = items.filter(i => inView(i, { kind: key })).length;
@@ -556,7 +573,7 @@ async function exportAll() {
     files.push({ name: file, blob: im.blob });
     return { id: im.id, name: im.name, caption: im.caption || '', type: im.blob.type, file };
   }) }));
-  files.unshift({ name: 'data.json', blob: new Blob([JSON.stringify({ app: 'my-archive', version: 1, names: names?.labels || {}, boxes: boxes(), hidden: hiddenBoxes(), theme: names?.theme, stickers: names?.stickers, pics: names?.pics, items: data }, null, 1)]) });
+  files.unshift({ name: 'data.json', blob: new Blob([JSON.stringify({ app: 'my-archive', version: 1, names: names?.labels || {}, boxes: boxes(), hidden: hiddenBoxes(), order: names?.order, theme: names?.theme, stickers: names?.stickers, pics: names?.pics, items: data }, null, 1)]) });
   const zip = await Zip.create(files);
   const d = new Date(at), p = n => String(n).padStart(2, '0');
   download(zip, `my-archive-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.zip`);
@@ -583,8 +600,8 @@ async function importAll(file) {
     list.push(clean(r, images));
   }
   // 설정은 합치되, 이 기기에서 이미 정한 것을 우선한다
-  const old = cleanSettings({ labels: data.names, boxes: data.boxes, hidden: data.hidden, theme: data.theme, stickers: data.stickers, pics: data.pics });
-  const next = cleanSettings({ labels: { ...old.labels, ...names?.labels }, boxes: [...boxes(), ...old.boxes], hidden: names ? hiddenBoxes() : old.hidden,
+  const old = cleanSettings({ labels: data.names, boxes: data.boxes, hidden: data.hidden, order: data.order, theme: data.theme, stickers: data.stickers, pics: data.pics });
+  const next = cleanSettings({ labels: { ...old.labels, ...names?.labels }, boxes: [...boxes(), ...old.boxes], hidden: names ? hiddenBoxes() : old.hidden, order: names?.order?.length ? names.order : old.order,
     theme: names?.theme?.main ? names.theme : old.theme, ...(names?.stickers?.length ? { stickers: names.stickers, pics: names.pics } : { stickers: old.stickers, pics: old.pics }) });
   if (JSON.stringify(next) !== JSON.stringify(cleanSettings(names || {}))) await saveSettings(next);
   if (list.length) await put(...list);
@@ -651,6 +668,8 @@ document.addEventListener('click', async e => {
     else if (d.stkAdd) Deco.add(d.stkAdd);
     else if (d.stkTool) Deco.tool(d.stkTool);
     else if (d.stkPic) Deco.dropPic(d.stkPic);
+    else if (d.boxUp) await moveBox(d.boxUp, -1);
+    else if (d.boxDown) await moveBox(d.boxDown, 1);
     else if (d.boxDel) await removeBox(d.boxDel);
     else if (d.boxAdd) { await saveSettings({ hidden: hiddenBoxes().filter(k => k !== d.boxAdd) }); drawBoxes(); }
     else if (d.boxName) {
