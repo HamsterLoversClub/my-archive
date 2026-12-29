@@ -139,13 +139,13 @@ const Sync = (() => {
   }
   const fetchBlob = async f => (await call(`${API}/${f}?alt=media`)).blob();
 
-  const content = i => JSON.stringify([i.type, i.box || '', i.title, i.body, i.link, i.collection, i.tags, i.photoLayout, i.model || '', i.negative || '', i.memo || '', i.images.map(m => [m.id, m.caption || ''])]);
+  const content = i => JSON.stringify([i.type, i.box || '', i.title, i.body, i.link, i.collection, i.tags, i.photoLayout, i.model || '', i.negative || '', i.memo || '', i.images.map(m => [m.id, m.caption || '', m.tags || []])]);
   const local = id => id === NAMES_ID ? names : items.find(i => i.id === id) || tombs.get(id);
 
   async function push(rec, r, imgs) {
     if (!rec.deleted) for (const m of rec.images || []) if (!imgs.has(m.id)) imgs.set(m.id, await upload({ name: 'img-' + m.id }, m.blob));
     const { synced, gone = [], images = [], ...rest } = rec;
-    const body = rec.deleted ? { id: rec.id, deleted: true } : { ...rest, images: images.map(m => ({ id: m.id, name: m.name, caption: m.caption || '', type: m.blob.type })) };
+    const body = rec.deleted ? { id: rec.id, deleted: true } : { ...rest, images: images.map(m => ({ id: m.id, name: m.name, caption: m.caption || '', tags: m.tags || [], type: m.blob.type })) };
     await upload({ name: 'item-' + rec.id, appProperties: { rev: String(rec.rev), deleted: rec.deleted ? '1' : '0' } }, new Blob([JSON.stringify(body)], { type: 'application/json' }), r?.file);
     // 이번에 빠진 사진을 Drive에서도 정리 (실패해도 자료에는 영향 없음)
     for (const id of gone) if (imgs.has(id)) try { await call(`${API}/${imgs.get(id)}`, { method: 'DELETE' }); imgs.delete(id); } catch (e) { if (e.status !== 404) throw e; }
@@ -158,10 +158,10 @@ const Sync = (() => {
     if (r.id === NAMES_ID) return { id: NAMES_ID, settings: true, ...cleanSettings(d), rev: r.rev, synced: r.rev, gone: [] };
     const mine = new Map((have?.images || []).map(m => [m.id, m])), images = [];
     for (const m of d.images || []) {
-      if (mine.has(m.id)) { images.push({ ...mine.get(m.id), caption: str(m.caption) }); continue; }
+      if (mine.has(m.id)) { images.push({ ...mine.get(m.id), caption: str(m.caption), tags: tagList(m.tags) }); continue; }
       if (!imgs.has(m.id)) throw new Error('사진이 아직 다 올라오지 않았어요.');
       const blob = new Blob([await fetchBlob(imgs.get(m.id))], { type: m.type });
-      images.push({ id: m.id, name: m.name, caption: str(m.caption), blob, thumb: await makeThumb(blob) });
+      images.push({ id: m.id, name: m.name, caption: str(m.caption), tags: tagList(m.tags), blob, thumb: await makeThumb(blob) });
     }
     return { ...clean(d, images), rev: r.rev, synced: r.rev, gone: [] };
   }

@@ -46,7 +46,7 @@ let items = [];
 // 칸 이름: 종류마다 바꿀 수 있고, 자료와 같은 저장소에 한 건으로 두어 함께 동기화한다
 const NAMES_ID = 'settings-names';
 let names = null; // {id, settings:true, labels:{photo:{title:'…'}, …}}
-const FIELDS = { title: '제목', photo: '사진', caption: '사진 메모', body: '내용', collection: '컬렉션', model: '생성 모델', tags: '태그', negative: '네거티브 프롬프트', memo: '메모', link: '링크' };
+const FIELDS = { title: '제목', photo: '사진', caption: '사진 메모', imgTags: '사진별 태그', body: '내용', collection: '컬렉션', model: '생성 모델', tags: '태그', negative: '네거티브 프롬프트', memo: '메모', link: '링크' };
 const FIELDS_BY = {
   photo: { body: '설명' },
   prompt: { photo: '이미지', body: '프롬프트' },
@@ -151,10 +151,11 @@ async function put(...list) {
   Sync.poke();
 }
 const str = x => typeof x === 'string' ? x : '';
+const tagList = x => Array.isArray(x) ? [...new Set(x.map(String))] : [];
 // 바깥(백업 파일, Drive)에서 온 자료의 형태를 정리
 const clean = (r, images) => ({
   id: r.id, box: str(r.box), type: Object.hasOwn(TYPES, r.type) ? r.type : 'note', title: str(r.title), body: str(r.body), link: str(r.link), model: str(r.model), negative: str(r.negative), memo: str(r.memo),
-  collection: str(r.collection), tags: (Array.isArray(r.tags) ? r.tags : []).map(String), fav: !!r.fav, images,
+  collection: str(r.collection), tags: tagList(r.tags), fav: !!r.fav, images,
   photoLayout: r.photoLayout === 'list' ? 'list' : 'gallery', created: +r.created || Date.now(), updated: +r.updated || Date.now(),
 });
 const failMsg = e => e?.name === 'QuotaExceededError' ? '브라우저 저장 공간이 부족해서 저장하지 못했어요.' : '저장하지 못했어요. ' + (e?.message || '');
@@ -183,11 +184,14 @@ const thumbUrl = im => {
 /* ---------- 화면 ---------- */
 const titleOf = i => i.title || i.body.trim().split('\n')[0].slice(0, 80) || '제목 없음';
 const day = t => new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' });
-const inView = (i, v) => (v.tag === undefined || (v.tag ? i.tags.includes(v.tag) : !i.tags.length)) && (v.kind === 'all' || (v.kind === 'fav' ? i.fav : v.kind === 'col' ? i.collection === v.name : keyOf(i) === v.kind));
+// 태그는 자료 전체(i.tags)에도, 사진 한 장(m.tags)에도 달 수 있다
+const allTags = i => [...new Set([...i.tags, ...i.images.flatMap(m => m.tags || [])])];
+const untagged = i => !i.tags.length && (!i.images.length || i.images.some(m => !m.tags?.length));
+const inView = (i, v) => (v.tag === undefined || (v.tag ? allTags(i).includes(v.tag) : untagged(i))) && (v.kind === 'all' || (v.kind === 'fav' ? i.fav : v.kind === 'col' ? i.collection === v.name : keyOf(i) === v.kind));
 // 태그 폴더: 많이 쓴 순서. [이름, 자료들]
 function tagFolders(type) {
   const map = new Map();
-  for (const i of items) if (keyOf(i) === type) for (const t of i.tags) map.has(t) ? map.get(t).push(i) : map.set(t, [i]);
+  for (const i of items) if (keyOf(i) === type) for (const t of allTags(i)) map.has(t) ? map.get(t).push(i) : map.set(t, [i]);
   return [...map].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko'));
 }
 let allFolders = false;
@@ -195,24 +199,36 @@ function renderFolders() {
   const box = $('#folders'), tags = isBox(view.kind) && baseOf(view.kind) !== 'note' && view.tag === undefined && !$('#q').value.trim() ? tagFolders(view.kind) : [];
   box.hidden = !tags.length;
   if (!tags.length) { box.innerHTML = ''; return; }
-  const rest = items.filter(i => keyOf(i) === view.kind && !i.tags.length);
+  const rest = items.filter(i => keyOf(i) === view.kind && untagged(i));
   const all = rest.length ? [...tags, ['', rest]] : tags, show = allFolders ? all : all.slice(0, 8);
   box.innerHTML = `<h2 class="part">태그 폴더</h2><div class="folders">${show.map(([t, list]) => {
-    const im = [...list].sort((a, b) => b.updated - a.updated).find(i => i.images.length)?.images[0];
+    const top = [...list].sort((a, b) => b.updated - a.updated).find(i => i.images.length), im = top && shown(top, t)[0];
     return `<button class="folder" data-tag="${esc(t)}">${im ? `<img alt="" src="${thumbUrl(im)}">` : `<span class="ph">${icon('folder')}</span>`}<span><b>${esc(t || '태그 없음')}</b><small>${list.length}개</small></span></button>`;
   }).join('')}</div>${all.length > 8 ? `<button class="more" data-act="folders">${allFolders ? '접기' : `폴더 ${all.length - 8}개 더 보기`}</button>` : ''}<h2 class="part" style="margin-top:26px">전체 ${esc(label(view.kind))}</h2>`;
 }
 const collections = () => [...new Set(items.map(i => i.collection).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
 
+const searchWords = () => $('#q').value.toLowerCase().split(/\s+/).filter(Boolean);
+const itemText = i => [i.title, i.body, i.collection, i.link, i.model || '', i.negative || '', i.memo || '', ...i.tags].join('\n').toLowerCase();
+const imageText = m => [m.caption || '', ...(m.tags || [])].join('\n').toLowerCase();
+// 지금 화면에 보일 사진: 태그나 검색어가 특정 사진에만 해당하면 그 사진만
+function shown(i, tag = view.tag) {
+  let list = i.images;
+  if (tag === '') list = list.filter(m => !m.tags?.length);
+  else if (tag && !i.tags.includes(tag)) list = list.filter(m => m.tags?.includes(tag));
+  const text = itemText(i), words = searchWords().filter(w => !text.includes(w));
+  const hit = words.length ? list.filter(m => words.every(w => imageText(m).includes(w))) : [];
+  return hit.length ? hit : list;
+}
 function visible() {
-  const words = $('#q').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = searchWords();
   const by = {
     updated: (a, b) => b.updated - a.updated, created: (a, b) => b.created - a.created,
     oldest: (a, b) => a.created - b.created, title: (a, b) => titleOf(a).localeCompare(titleOf(b), 'ko'),
   }[prefs.sort] || ((a, b) => b.updated - a.updated);
   return items.filter(i => {
     if (!inView(i, view)) return false;
-    const hay = [i.title, i.body, i.collection, i.link, i.model || '', i.negative || '', i.memo || '', ...i.tags, ...i.images.map(m => m.caption || '')].join('\n').toLowerCase();
+    const hay = [itemText(i), ...i.images.map(imageText)].join('\n');
     return words.every(w => hay.includes(w));
   }).sort(by);
 }
@@ -221,17 +237,17 @@ function visible() {
 const bare = () => layoutNow() !== 'list' && look().hide.includes(view.kind);
 const layoutNow = () => isBox(view.kind) && baseOf(view.kind) === 'photo' ? prefs.photo : prefs.layout;
 function card(i) {
-  const im = i.images[0];
+  const pics = shown(i), im = pics[0];
   const face = im ? `<img class="pic" loading="lazy" alt="" src="${thumbUrl(im)}">`
     : `<span class="quote">${icon(i.type)}<em>${esc(i.body.slice(0, 400))}</em></span>`;
   return `<article class="card ${i.type}"><button class="open" data-open="${esc(i.id)}" ${im && bare() ? `aria-label="${esc(titleOf(i))}"` : ''}>${face}
-    ${im && bare() ? '' : `<span class="info"><b>${esc(titleOf(i))}</b><span class="meta">${icon(i.type)}<span>${[label(keyOf(i)), i.collection, day(i.updated)].filter(Boolean).map(esc).join(' · ')}</span></span>${isBox(view.kind) && baseOf(view.kind) === 'photo' && i.images.length > 1 ? `<span class="strip">${i.images.slice(1, 7).map(m => `<img alt="" src="${thumbUrl(m)}">`).join('')}</span>` : ''}</span>`}</button>
+    ${im && bare() ? '' : `<span class="info"><b>${esc(titleOf(i))}</b><span class="meta">${icon(i.type)}<span>${[label(keyOf(i)), i.collection, day(i.updated)].filter(Boolean).map(esc).join(' · ')}</span></span>${isBox(view.kind) && baseOf(view.kind) === 'photo' && pics.length > 1 ? `<span class="strip">${pics.slice(1, 7).map(m => `<img alt="" src="${thumbUrl(m)}">`).join('')}</span>` : ''}</span>`}</button>
     <button class="star" data-fav="${esc(i.id)}" aria-pressed="${i.fav}" aria-label="즐겨찾기: ${esc(titleOf(i))}">${icon('fav')}</button></article>`;
 }
 
 // 사진 갤러리: 자료에 든 사진을 자르지 않은 비율로 한 장씩
 const tiles = i => i.images.length
-  ? i.images.map(m => `<button data-open="${esc(i.id)}"><img alt="${bare() ? esc(titleOf(i)) : ''}" src="${thumbUrl(m)}">${bare() ? '' : `<span>${esc(titleOf(i))}</span>`}</button>`).join('')
+  ? shown(i).map(m => `<button data-open="${esc(i.id)}"><img alt="${bare() ? esc(titleOf(i)) : ''}" src="${thumbUrl(m)}">${bare() ? '' : `<span>${esc(titleOf(i))}</span>`}</button>`).join('')
   : `<button class="none" data-open="${esc(i.id)}">${icon('photo')}<span>${esc(titleOf(i))}</span></button>`;
 
 function render() {
@@ -351,7 +367,7 @@ const form = $('#form'), editor = $('#editor'), viewer = $('#viewer');
 const curKey = () => form.querySelector('[name=type]:checked')?.value || 'photo';
 const curBase = () => baseOf(curKey());
 let editing = null, draft = [], initial = '', busy = 0;
-const snapshot = () => JSON.stringify([...new FormData(form)].concat(draft.map(d => [d.id, d.caption || ''])));
+const snapshot = () => JSON.stringify([...new FormData(form)].concat(draft.map(d => [d.id, d.caption || '', d.tags || []])));
 
 function labels() {
   const t = curBase();
@@ -385,9 +401,16 @@ function drawThumbs() {
   $('#photoCount').textContent = curBase() === 'prompt' ? `${draft.length}/${PROMPT_MAX}` : '';
   $('#plBox').hidden = draft.length < 2;
   // 사진 자료는 사진마다 메모를 적는다. 다른 종류는 이미 적힌 메모가 있을 때만 보인다.
-  const t = curKey(), wants = d => baseOf(t) === 'photo' || d.caption;
-  $('#thumbs').classList.toggle('caps', draft.some(wants));
-  $('#thumbs').innerHTML = draft.map((d, k) => `<div><img alt="${esc(d.name)}" src="${thumbUrl(d)}"><button type="button" data-drop="${k}" aria-label="${esc(d.name)} 빼기">${icon('x')}</button>${wants(d) ? `<label>${customName(t, 'caption') ? `<span class="cl">${esc(customName(t, 'caption'))}</span>` : ''}<textarea rows="3" data-cap="${k}" aria-label="${k + 1}번째 사진: ${esc(nameOf(t, 'caption'))}" placeholder="${esc(customName(t, 'caption') || '이 사진에 대한 메모')}">${esc(d.caption)}</textarea></label>` : ''}</div>`).join('');
+  const t = curKey(), wants = d => baseOf(t) === 'photo' || d.caption, tagged = d => baseOf(t) !== 'note' || d.tags?.length;
+  $('#thumbs').classList.toggle('caps', draft.some(d => wants(d) || tagged(d)));
+  $('#thumbs').innerHTML = draft.map((d, k) => `<div><img alt="${esc(d.name)}" src="${thumbUrl(d)}"><button type="button" data-drop="${k}" aria-label="${esc(d.name)} 빼기">${icon('x')}</button>${wants(d) || tagged(d) ? '<div class="per">' : ''}${wants(d) ? `<label>${customName(t, 'caption') ? `<span class="cl">${esc(customName(t, 'caption'))}</span>` : ''}<textarea rows="3" data-cap="${k}" aria-label="${k + 1}번째 사진: ${esc(nameOf(t, 'caption'))}" placeholder="${esc(customName(t, 'caption') || '이 사진에 대한 메모')}">${esc(d.caption)}</textarea></label>` : ''}${tagged(d) ? `<label>${customName(t, 'imgTags') ? `<span class="cl">${esc(customName(t, 'imgTags'))}</span>` : ''}<input data-itag="${k}" autocomplete="off" aria-label="${k + 1}번째 사진: ${esc(nameOf(t, 'imgTags'))}" placeholder="이 사진의 태그 (쉼표로 구분)" value="${esc((d.tags || []).join(', '))}"></label><div class="ipick" role="group" aria-label="쓰던 태그 고르기"></div>` : ''}${wants(d) || tagged(d) ? '</div>' : ''}</div>`).join('');
+}
+// 태그를 적고 있는 사진 아래에만 쓰던 태그를 보여 준다
+function drawImgTags(k) {
+  const on = draft[k].tags || [];
+  const pool = [...new Set([...draft.flatMap(d => d.tags || []), ...tagFolders(curKey()).map(([t]) => t)])].slice(0, 12);
+  $('#thumbs').querySelectorAll('.ipick').forEach(e => { e.innerHTML = ''; });
+  $(`#thumbs [data-itag="${k}"]`).closest('.per').querySelector('.ipick').innerHTML = pool.map(t => `<button type="button" data-ipick="${esc(t)}" data-k="${k}" aria-pressed="${on.includes(t)}">${esc(t)}</button>`).join('');
 }
 function openEditor(item, type) {
   editing = item || null;
@@ -457,7 +480,7 @@ form.onsubmit = async e => {
     id: editing?.id || uid(), type: curBase(), box: boxBy(curKey()) ? curKey() : '', title: v('title'), body: form.body.value.trimEnd(), link,
     model: v('model'), negative: form.negative.value.trimEnd(), memo: form.memo.value.trimEnd(),
     collection: v('collection'), tags: splitTags(v('tags')),
-    fav: form.fav.checked, images: draft.map(m => ({ ...m, caption: (m.caption || '').trim() })), created: editing?.created || now, updated: now,
+    fav: form.fav.checked, images: draft.map(m => ({ ...m, caption: (m.caption || '').trim(), tags: tagList(m.tags) })), created: editing?.created || now, updated: now,
   };
   $('#save').disabled = true;
   try {
@@ -468,7 +491,8 @@ form.onsubmit = async e => {
   } catch (x) { $('#err').textContent = failMsg(x); } finally { $('#save').disabled = false; }
 };
 form.addEventListener('change', e => { if (e.target.name === 'type') labelsAndThumbs(); });
-form.addEventListener('input', e => { if (e.target.dataset.cap) draft[e.target.dataset.cap].caption = e.target.value; if (e.target.name === 'tags') drawTags(); });
+form.addEventListener('focusin', e => { if (e.target.dataset.itag) drawImgTags(e.target.dataset.itag); });
+form.addEventListener('input', e => { if (e.target.dataset.itag) { draft[e.target.dataset.itag].tags = splitTags(e.target.value); drawImgTags(e.target.dataset.itag); } if (e.target.dataset.cap) draft[e.target.dataset.cap].caption = e.target.value; if (e.target.name === 'tags') drawTags(); });
 
 /* ---------- 설정 ---------- */
 const setter = $('#setter');
@@ -496,7 +520,7 @@ function openNames() {
   const t = curKey(), base = baseOf(t);
   $('#nTitle').textContent = `${label(t)} 칸 이름`;
   $('#nHint').textContent = `${label(t)} 자료 전체에 적용돼요. 비워 두면 기본 이름을 써요.`;
-  $('#nameFields').innerHTML = LAYOUT[base].map(f => f.replace('/', '')).flatMap(f => f === 'photo' && base === 'photo' ? [f, 'caption'] : [f]).map(f =>
+  $('#nameFields').innerHTML = LAYOUT[base].map(f => f.replace('/', '')).flatMap(f => f !== 'photo' || base === 'note' ? [f] : base === 'photo' ? [f, 'caption', 'imgTags'] : [f, 'imgTags']).map(f =>
     `<label class="f">${esc(defaultName(t, f))}<input name="${f}" maxlength="20" autocomplete="off" value="${esc(customName(t, f))}" placeholder="${esc(defaultName(t, f))}"></label>`).join('');
   namer.showModal();
 }
@@ -618,8 +642,8 @@ function openViewer(id) {
   const pre = f => customName(keyOf(i), f) ? esc(customName(keyOf(i), f)) + ': ' : '';
   viewer.className = i.type;
   viewer.innerHTML = `<div class="dhead"><h2 id="vTitle">${esc(titleOf(i))}</h2><button class="icon" data-act="closeViewer" aria-label="닫기">${icon('x')}</button></div>
-    <div class="dbody">${i.images.some(m => m.caption)
-      ? `<div class="figs${i.images.length > 1 && i.photoLayout !== 'list' ? '' : ' one'}">${i.images.map((im, k) => `<figure><button data-zoom aria-label="${k + 1}번째 사진 크게 보기"><img alt="" src="${fullUrls[k]}"></button>${im.caption ? `<figcaption>${cl('caption')}${esc(im.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
+    <div class="dbody">${i.images.some(m => m.caption || m.tags?.length)
+      ? `<div class="figs${i.images.length > 1 && i.photoLayout !== 'list' ? '' : ' one'}">${i.images.map((im, k) => `<figure><button data-zoom aria-label="${k + 1}번째 사진 크게 보기"><img alt="" src="${fullUrls[k]}"></button>${im.caption ? `<figcaption>${cl('caption')}${esc(im.caption)}</figcaption>` : ''}${im.tags?.length ? `<p class="itags">${pre('imgTags') ? `<span>${pre('imgTags').trim()}</span>` : ''}${im.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</p>` : ''}</figure>`).join('')}</div>`
       : i.images.length > 1 && i.photoLayout !== 'list'
       ? `<div class="gallery">${i.images.map((im, k) => `<button data-zoom aria-label="${esc(im.name)} 크게 보기"><img alt="" src="${fullUrls[k]}"></button>`).join('')}</div>`
       : i.images.map((im, k) => `<img class="full" alt="${esc(im.name)}" src="${fullUrls[k]}">`).join('')}
@@ -663,7 +687,7 @@ async function exportAll() {
   const data = items.map(({ rev, synced, gone, ...i }) => ({ ...i, images: i.images.map(im => {
     const file = `images/${im.id}.${EXT[im.blob.type] || 'img'}`;
     files.push({ name: file, blob: im.blob });
-    return { id: im.id, name: im.name, caption: im.caption || '', type: im.blob.type, file };
+    return { id: im.id, name: im.name, caption: im.caption || '', tags: im.tags || [], type: im.blob.type, file };
   }) }));
   files.unshift({ name: 'data.json', blob: new Blob([JSON.stringify({ app: 'my-archive', version: 1, names: names?.labels || {}, boxes: boxes(), hidden: hiddenBoxes(), order: names?.order, look: names?.look, theme: names?.theme, stickers: names?.stickers, pics: names?.pics, items: data }, null, 1)]) });
   const zip = await Zip.create(files);
@@ -687,7 +711,7 @@ async function importAll(file) {
     for (const im of r.images || []) {
       if (!zip.has(im.file)) throw new Error('백업 파일에 빠진 사진이 있어요.');
       const blob = new Blob([await zip.get(im.file)()], { type: str(im.type) });
-      images.push({ id: str(im.id) || uid(), name: str(im.name), caption: str(im.caption), blob, thumb: await makeThumb(blob) });
+      images.push({ id: str(im.id) || uid(), name: str(im.name), caption: str(im.caption), tags: tagList(im.tags), blob, thumb: await makeThumb(blob) });
     }
     list.push(clean(r, images));
   }
@@ -726,7 +750,8 @@ const acts = {
   renameTag: async () => {
     const { kind, tag } = view, to = prompt('태그 폴더 이름', tag)?.replaceAll(',', ' ').trim().replace(/^#/, '');
     if (!to || to === tag) return;
-    await put(...items.filter(i => keyOf(i) === kind && i.tags.includes(tag)).map(i => ({ ...i, tags: [...new Set(i.tags.map(t => t === tag ? to : t))], updated: Date.now() })));
+    const swap = l => tagList((l || []).map(t => t === tag ? to : t));
+    await put(...items.filter(i => keyOf(i) === kind && allTags(i).includes(tag)).map(i => ({ ...i, tags: swap(i.tags), images: i.images.map(m => ({ ...m, tags: swap(m.tags) })), updated: Date.now() })));
     view = { kind, tag: to };
     render();
   },
@@ -756,6 +781,13 @@ document.addEventListener('click', async e => {
       form.tags.value = (now.includes(d.pick) ? now.filter(t => t !== d.pick) : [...now, d.pick]).join(', ');
       drawTags();
       $('#tagPick').querySelector(`[data-pick="${CSS.escape(d.pick)}"]`)?.focus();
+    }
+    else if (d.ipick) {
+      const im = draft[d.k], now = im.tags || [];
+      im.tags = now.includes(d.ipick) ? now.filter(t => t !== d.ipick) : [...now, d.ipick];
+      $(`#thumbs [data-itag="${d.k}"]`).value = im.tags.join(', ');
+      drawImgTags(d.k);
+      $('#thumbs').querySelector(`[data-ipick="${CSS.escape(d.ipick)}"]`)?.focus();
     }
     else if (d.preset) { const [, main, sub] = Theme.PRESETS[d.preset]; await setTheme({ main, sub }); $('#presets').querySelector(`[data-preset="${d.preset}"]`).focus(); }
     else if (d.stkAdd) Deco.add(d.stkAdd);

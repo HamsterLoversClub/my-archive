@@ -186,8 +186,8 @@ textarea{resize:vertical;line-height:1.6}
 .dt{flex:1;min-width:0}.dt p{color:var(--mute);font-size:13.500px}
 .req{color:var(--accent)}
 #tagPick{display:flex;flex-wrap:wrap;gap:6px}#tagPick:not(:empty){margin-top:9px}
-#tagPick button{min-height:32px;padding:0 12px;border-radius:16px;background:var(--tint);color:var(--accent-ink);font-size:13px;font-weight:600}
-#tagPick [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#tagPick button,.ipick button{min-height:32px;padding:0 12px;border-radius:16px;background:var(--tint);color:var(--accent-ink);font-size:13px;font-weight:600}
+#tagPick [aria-pressed=true],.ipick [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .part{font-size:15px;font-weight:700;margin:4px 0 10px}
 
 .folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
@@ -207,14 +207,17 @@ textarea{resize:vertical;line-height:1.6}
 .drop:hover,.dragging .drop,.drop:focus-within{border-color:var(--accent);background:var(--soft)}
 #thumbs{display:flex;flex-wrap:wrap;gap:10px}
 #thumbs:not(:empty){margin:8px 0 10px}
-#thumbs div{position:relative}
+#thumbs>div{position:relative}
 #thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block;background:var(--tint)}
-#thumbs button{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:#20202b;color:#fff;display:grid;place-items:center}
-#thumbs button svg{width:14px;height:14px}
+#thumbs [data-drop]{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:#20202b;color:#fff;display:grid;place-items:center}
+#thumbs [data-drop] svg{width:14px;height:14px}
 #thumbs.caps{flex-direction:column}
-#thumbs.caps div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start}
+#thumbs.caps>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start}
 #thumbs.caps textarea{margin:0;min-height:84px;padding:8px 11px}
-#thumbs.caps button{right:auto;left:65px}
+#thumbs .per{display:grid;gap:8px;min-width:0}#thumbs .per input{margin:0}
+.ipick{display:flex;flex-wrap:wrap;gap:6px}.ipick:empty{display:none}
+.itags{display:flex;flex-wrap:wrap;gap:2px 10px;margin:8px 0 0;font-size:14px}
+#thumbs.caps [data-drop]{right:auto;left:65px}
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-bottom:16px}
 .figs.one{grid-template-columns:minmax(0,1fr)}
 .figs figure{margin:0;min-width:0}.figs figure:has(.big){grid-column:1/-1}
