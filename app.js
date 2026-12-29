@@ -94,6 +94,7 @@ const cleanSettings = d => {
 const RATIOS = ['1:1', '4:3', '3:2', '16:9', '16:8', '3:4', '2:3', '9:16'];
 const SIZES = { s: '작게', m: '보통', l: '크게' };
 const cleanLook = d => ({
+  tags: d?.tags === 'text' ? 'text' : 'pic', // 태그 폴더 모양
   ratio: RATIOS.includes(d?.ratio) ? d.ratio : '', size: Object.hasOwn(SIZES, d?.size) ? d.size : 'm',
   hide: [...new Set((Array.isArray(d?.hide) ? d.hide : []).filter(k => /^(all|fav|col|photo|prompt|note|b[a-z0-9]+)$/.test(k)))].slice(0, 300),
 });
@@ -196,12 +197,23 @@ function tagFolders(type) {
 }
 let allFolders = false;
 function renderFolders() {
-  const box = $('#folders'), tags = isBox(view.kind) && baseOf(view.kind) !== 'note' && view.tag === undefined && !$('#q').value.trim() ? tagFolders(view.kind) : [];
+  // 글씨만 볼 때는 태그를 고른 뒤에도 띠가 남아 있어 바로 다른 태그로 옮겨 간다
+  const text = look().tags === 'text', left = $('#folders .chips')?.scrollLeft || 0;
+  const box = $('#folders'), tags = isBox(view.kind) && baseOf(view.kind) !== 'note' && (text || view.tag === undefined) && !$('#q').value.trim() ? tagFolders(view.kind) : [];
   box.hidden = !tags.length;
   if (!tags.length) { box.innerHTML = ''; return; }
   const rest = items.filter(i => keyOf(i) === view.kind && untagged(i));
   const all = rest.length ? [...tags, ['', rest]] : tags, show = allFolders ? all : all.slice(0, 8);
-  box.innerHTML = `<h2 class="part">태그 폴더</h2><div class="folders">${show.map(([t, list]) => {
+  if (text) {
+    box.innerHTML = `<div class="strip2"><button class="fold" id="foldBtn" data-act="foldTags" aria-expanded="${!!prefs.folders}" aria-label="태그 폴더 ${all.length}개"><i></i>태그${prefs.folders ? '' : `<small>${all.length}</small>`}${icon('fold')}</button>${prefs.folders ? `<div class="chips">${all.map(([t, list]) =>
+      `<button class="chip" data-tag="${esc(t)}" aria-pressed="${view.tag === t}">${esc(t || '태그 없음')}<small>${list.length}</small></button>`).join('')}</div>` : ''}</div>`;
+    const row = box.querySelector('.chips');
+    if (row) row.scrollLeft = left;
+    return;
+  }
+  const head = `<h2 class="part"><button class="fold" id="foldBtn" data-act="foldTags" aria-expanded="${!!prefs.folders}">태그 폴더<small>${all.length}</small>${icon('fold')}</button></h2>`;
+  if (!prefs.folders) { box.innerHTML = head; return; }
+  box.innerHTML = `${head}<div class="folders">${show.map(([t, list]) => {
     const top = [...list].sort((a, b) => b.updated - a.updated).find(i => i.images.length), im = top && shown(top, t)[0];
     return `<button class="folder" data-tag="${esc(t)}">${im ? `<img alt="" src="${thumbUrl(im)}">` : `<span class="ph">${icon('folder')}</span>`}<span><b>${esc(t || '태그 없음')}</b><small>${list.length}개</small></span></button>`;
   }).join('')}</div>${all.length > 8 ? `<button class="more" data-act="folders">${allFolders ? '접기' : `폴더 ${all.length - 8}개 더 보기`}</button>` : ''}<h2 class="part" style="margin-top:26px">전체 ${esc(label(view.kind))}</h2>`;
@@ -324,6 +336,8 @@ function drawLook() {
     return [r, `<i style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"></i>${r}`];
   })], l.ratio);
   $('#lookSize').innerHTML = pick('size', Object.entries(SIZES), l.size);
+  $('#lookTags').innerHTML = pick('tags', [['pic', '사진과 함께'], ['text', '글씨만']], l.tags);
+  $('#lookTagRow').hidden = !isBox(view.kind) || baseOf(view.kind) === 'note';
   $('#lookSizeRow').hidden = list;
   $('#lookInfo').checked = list || !l.hide.includes(view.kind);
   $('#lookInfo').disabled = list;
@@ -746,6 +760,7 @@ const acts = {
   export: () => exportAll().catch(e => toast('백업하지 못했어요. ' + e.message)),
   import: () => $('#restore').click(),
   clear: () => { $('#q').value = ''; render(); },
+  foldTags: () => { setPref('folders', !prefs.folders); render(); $('#foldBtn').focus(); },
   folders: () => { allFolders = !allFolders; render(); },
   renameTag: async () => {
     const { kind, tag } = view, to = prompt('태그 폴더 이름', tag)?.replaceAll(',', ' ').trim().replace(/^#/, '');
@@ -775,7 +790,7 @@ document.addEventListener('click', async e => {
       document.body.classList.remove('nav-open');
       render(); scrollTo(0, 0);
     } else if (d.layout) { setPref(isBox(view.kind) && baseOf(view.kind) === 'photo' ? 'photo' : 'layout', d.layout); render(); }
-    else if (d.tag !== undefined) { view = { kind: view.kind, tag: d.tag }; render(); scrollTo(0, 0); }
+    else if (d.tag !== undefined) { view = view.tag === d.tag ? { kind: view.kind } : { kind: view.kind, tag: d.tag }; render(); scrollTo(0, 0); }
     else if (d.pick) {
       const now = splitTags(form.tags.value);
       form.tags.value = (now.includes(d.pick) ? now.filter(t => t !== d.pick) : [...now, d.pick]).join(', ');
@@ -794,6 +809,7 @@ document.addEventListener('click', async e => {
     else if (d.stkTool) Deco.tool(d.stkTool);
     else if (d.stkPic) Deco.dropPic(d.stkPic);
     else if (d.lookRatio !== undefined) await setLook({ ratio: d.lookRatio }, `[data-look-ratio="${d.lookRatio}"]`);
+    else if (d.lookTags) await setLook({ tags: d.lookTags }, `[data-look-tags="${d.lookTags}"]`);
     else if (d.lookSize) await setLook({ size: d.lookSize }, `[data-look-size="${d.lookSize}"]`);
     else if (d.boxDel) await removeBox(d.boxDel);
     else if (d.boxAdd) { await saveSettings({ hidden: hiddenBoxes().filter(k => k !== d.boxAdd) }); drawBoxes(); }
