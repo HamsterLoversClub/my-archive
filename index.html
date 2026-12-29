@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#20202b">
+<title>나의 보관함</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-all" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="5" rx="1"/><path d="M4.5 9v9a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9M10 13h4"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-prompt" viewBox="0 0 24 24"><path d="M11 5.5 9.6 10a2 2 0 0 1-1.3 1.3L4 12.7l4.300 1.400a2 2 0 0 1 1.300 1.300L11 20l1.400-4.600a2 2 0 0 1 1.300-1.300l4.300-1.400-4.300-1.400A2 2 0 0 1 12.400 10zM19 2.500v5M21.500 5h-5M4.500 3v3M6 4.500H3"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 2.500H6.500a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8zM14 2.500V8h5.500M8.500 9H10M8.500 13h7M8.500 17h7"/></symbol>
+  <symbol id="i-fav" viewBox="0 0 24 24"><path d="m12 2.800 2.800 5.800 6.400.9-4.600 4.500 1.100 6.300L12 17.300l-5.700 3 1.100-6.300L2.800 9.500l6.400-.9z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.500a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V5M7 9.500l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.300-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.300 4l2.700-2.500M21 20v-5.500h-5.500"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6.500 4.500a1.500 1.500 0 0 1 1.500-1.500h8a1.500 1.500 0 0 1 1.500 1.500V21L12 17l-5.500 4z"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side" id="side" aria-label="보관함 메뉴">
+    <button class="btn" data-act="new"><svg><use href="#i-plus"/></svg>새 자료 추가</button>
+    <h2>보관함</h2>
+    <nav id="nav" aria-label="보관함"></nav>
+    <h2>컬렉션</h2>
+    <nav id="cols" aria-label="컬렉션"></nav>
+    <div class="backup">
+      <h2>동기화</h2>
+      <button class="nav" data-act="google"><svg><use href="#i-sync"/></svg><span id="gName">Google로 로그인</span></button>
+      <p id="gState"></p>
+      <button class="nav" id="gOut" data-act="logout" hidden><svg><use href="#i-out"/></svg>로그아웃</button>
+      <h2>백업</h2>
+      <button class="nav" data-act="export"><svg><use href="#i-down"/></svg>백업 파일 저장</button>
+      <button class="nav" data-act="import"><svg><use href="#i-up"/></svg>백업 불러오기</button>
+      <p id="last"></p>
+      <p><a href="privacy.html">개인정보 안내</a></p>
+    </div>
+  </aside>
+  <div class="shade" data-act="menu"></div>
+
+  <main>
+    <header>
+      <button class="icon menu" data-act="menu" aria-label="메뉴 열기"><svg><use href="#i-menu"/></svg></button>
+      <div class="head"><h1 id="heading"></h1><p id="sub"></p></div>
+      <button class="btn" data-act="new"><svg><use href="#i-plus"/></svg>새 자료</button>
+    </header>
+    <div class="bar">
+      <p class="count" aria-live="polite"><b id="count">0</b> 개의 자료</p>
+      <label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="검색" aria-label="제목, 내용, 태그 검색"></label>
+      <select id="sort" aria-label="정렬">
+        <option value="updated">최근 수정순</option>
+        <option value="created">최근 등록순</option>
+        <option value="oldest">오래된순</option>
+        <option value="title">이름순</option>
+      </select>
+      <div class="seg" role="group" aria-label="보기 방식">
+        <button data-layout="grid" aria-label="갤러리형으로 보기"><svg><use href="#i-grid"/></svg><span>갤러리형</span></button>
+        <button data-layout="list" aria-label="목록형으로 보기"><svg><use href="#i-list"/></svg><span>목록형</span></button>
+      </div>
+    </div>
+    <section id="items" aria-label="자료"></section>
+  </main>
+</div>
+
+<dialog id="editor" aria-labelledby="edTitle">
+  <form id="form" novalidate>
+    <div class="dhead"><h2 id="edTitle">새 자료</h2><button type="button" class="icon" data-act="closeEditor" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
+    <div class="dbody">
+      <fieldset class="types"><legend class="sr">종류</legend>
+        <label><input type="radio" name="type" value="photo"><span><svg><use href="#i-photo"/></svg>사진</span></label>
+        <label><input type="radio" name="type" value="prompt"><span><svg><use href="#i-prompt"/></svg>프롬프트</span></label>
+        <label><input type="radio" name="type" value="note"><span><svg><use href="#i-note"/></svg>메모</span></label>
+      </fieldset>
+      <label class="f">제목<input name="title" autocomplete="off" placeholder="비워 두면 내용 첫 줄이 제목이 돼요"></label>
+      <div class="f"><span id="photoLabel">사진</span>
+        <div id="thumbs"></div>
+        <label class="drop" id="drop"><input id="files" type="file" accept="image/*" multiple class="sr"><svg><use href="#i-photo"/></svg><span>눌러서 고르거나, 끌어다 놓거나, 붙여넣기(Ctrl+V)</span></label>
+        <fieldset class="types" id="plBox" hidden><legend class="sr">사진 배치</legend>
+          <label><input type="radio" name="photoLayout" value="gallery"><span><svg><use href="#i-grid"/></svg>갤러리형</span></label>
+          <label><input type="radio" name="photoLayout" value="list"><span><svg><use href="#i-list"/></svg>목록형</span></label>
+        </fieldset>
+      </div>
+      <label class="f"><span id="bodyLabel">내용</span><textarea name="body" rows="7"></textarea></label>
+      <div class="two">
+        <label class="f">컬렉션<input name="collection" list="colList" autocomplete="off" placeholder="예: 여행, 디자인"></label>
+        <label class="f">태그<input name="tags" autocomplete="off" placeholder="쉼표로 구분"></label>
+      </div>
+      <datalist id="colList"></datalist>
+      <label class="f">링크<input name="link" type="url" inputmode="url" autocomplete="off" placeholder="https://"></label>
+      <label class="check"><input type="checkbox" name="fav"> 즐겨찾기에 추가</label>
+    </div>
+    <div class="dfoot"><p id="err" role="alert"></p><button type="button" class="btn ghost" data-act="closeEditor">취소</button><button class="btn" id="save">저장</button></div>
+  </form>
+</dialog>
+
+<dialog id="viewer" aria-labelledby="vTitle"></dialog>
+<input id="restore" type="file" accept=".zip,application/zip" hidden>
+<div id="toast" role="status" hidden></div>
+<script src="zip.js"></script>
+<script src="config.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
