@@ -467,22 +467,66 @@ const labelsAndThumbs = () => { labels(); drawThumbs(); };
 const boxer = $('#boxer');
 function drawBoxes() {
   const n = k => items.filter(i => inView(i, { kind: k })).length;
-  const row = (k, act) => `<div class="brow">${icon(boxBy(k) ? 'mark' : k)}<b>${esc(viewInfo(k)[0])}<small>${n(k)}개</small></b>${act}</div>`;
+  const row = (k, act, grab = '') => `<div class="brow" ${grab && `data-key="${esc(k)}"`}>${grab}${icon(boxBy(k) ? 'mark' : k)}<b>${esc(viewInfo(k)[0])}<small>${n(k)}개</small></b>${act}</div>`;
   const shown = menuKeys();
-  $('#boxList').innerHTML = '<h3>지금 보관함</h3>' + (shown.map((k, at) => row(k,
-    `<button class="mv" data-box-up="${esc(k)}" ${at ? '' : 'disabled'} aria-label="${esc(viewInfo(k)[0])} 위로">${icon('arrow-up')}</button><button class="mv" data-box-down="${esc(k)}" ${at < shown.length - 1 ? '' : 'disabled'} aria-label="${esc(viewInfo(k)[0])} 아래로">${icon('arrow-down')}</button>${boxBy(k) ? `<button data-box-name="${esc(k)}">이름 변경</button>` : ''}<button class="danger" data-box-del="${esc(k)}" aria-label="${esc(viewInfo(k)[0])} 보관함 제거">제거</button>`)).join('') || '<p class="hint">남은 보관함이 없어요. 자료는 전체 자료에서 볼 수 있어요.</p>')
+  $('#boxList').innerHTML = '<h3>지금 보관함</h3><p class="hint">왼쪽 손잡이를 끌면 순서가 바뀌어요.</p>' + (shown.map(k => row(k,
+    `${boxBy(k) ? `<button data-box-name="${esc(k)}">이름 변경</button>` : ''}<button class="danger" data-box-del="${esc(k)}" aria-label="${esc(viewInfo(k)[0])} 보관함 제거">제거</button>`,
+    `<button class="grab" data-box-grab="${esc(k)}" aria-label="${esc(viewInfo(k)[0])} 순서 변경. 끌거나 위아래 화살표 키로 옮기세요.">${icon('grab')}</button>`)).join('') || '<p class="hint">남은 보관함이 없어요. 자료는 전체 자료에서 볼 수 있어요.</p>')
     + (hiddenBoxes().length ? '<h3>제거한 기본 보관함</h3>' + hiddenBoxes().map(k => row(k, `<button data-box-add="${esc(k)}">다시 추가</button>`)).join('') : '');
 }
-async function moveBox(key, by) {
-  const shown = menuKeys(), other = shown[shown.indexOf(key) + by];
-  if (!other) return;
-  const order = orderedKeys(), a = order.indexOf(key), b = order.indexOf(other);
-  [order[a], order[b]] = [other, key];
-  await saveSettings({ order });
-  drawBoxes();
-  const find = d => $('#boxList').querySelector(`[data-box-${d}="${key}"]:not(:disabled)`);
-  (by < 0 ? find('up') || find('down') : find('down') || find('up'))?.focus();
+async function saveOrder(shown) {
+  const next = [...shown];
+  await saveSettings({ order: orderedKeys().map(k => hiddenBoxes().includes(k) ? k : next.shift()) }); // 제거해 둔 보관함의 자리는 그대로
 }
+const boxRows = () => [...$('#boxList').querySelectorAll('.brow[data-key]')];
+let grab = null; // 끌고 있는 줄 {row, start, y, id}
+function dragBox() {
+  if (!grab) return;
+  const { row } = grab, body = $('#boxer .dbody'), edge = body.getBoundingClientRect(), top = body.scrollTop;
+  // 목록 끝에 닿으면 저절로 넘긴다
+  if (grab.y < edge.top + 36) body.scrollTop -= 7; else if (grab.y > edge.bottom - 36) body.scrollTop += 7;
+  grab.start -= body.scrollTop - top;
+  // 끄는 줄은 DOM에서 그대로 두고 이웃을 넘긴다 (줄을 옮기면 터치가 끊긴다)
+  for (;;) {
+    const d = grab.y - grab.start, a = row.previousElementSibling, b = row.nextElementSibling;
+    if (d > 0 && b?.dataset.key && d > b.offsetHeight / 2) { grab.start += b.offsetHeight; row.before(b); }
+    else if (d < 0 && a?.dataset.key && -d > a.offsetHeight / 2) { grab.start -= a.offsetHeight; row.after(a); }
+    else break;
+  }
+  row.style.transform = `translateY(${grab.y - grab.start}px)`;
+  grab.frame = requestAnimationFrame(dragBox);
+}
+$('#boxList').addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-box-grab]');
+  if (!h || grab || e.button) return;
+  h.setPointerCapture(e.pointerId);
+  grab = { row: h.closest('.brow'), start: e.clientY, y: e.clientY, id: e.pointerId };
+  grab.row.classList.add('moving');
+  dragBox();
+});
+$('#boxList').addEventListener('pointermove', e => { if (grab?.id === e.pointerId) grab.y = e.clientY; });
+async function endDrag(e) {
+  if (grab?.id !== e.pointerId) return;
+  if (e.type === 'pointerup') { grab.y = e.clientY; cancelAnimationFrame(grab.frame); dragBox(); }
+  cancelAnimationFrame(grab.frame);
+  const order = boxRows().map(r => r.dataset.key);
+  grab = null;
+  try { if (e.type === 'pointerup' && order.join() !== menuKeys().join()) await saveOrder(order); } catch (x) { toast(failMsg(x)); }
+  drawBoxes();
+}
+$('#boxList').addEventListener('pointerup', endDrag);
+$('#boxList').addEventListener('pointercancel', endDrag);
+$('#boxList').addEventListener('keydown', async e => {
+  const key = e.target.dataset?.boxGrab, by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!key || !by) return;
+  e.preventDefault();
+  const order = menuKeys(), at = order.indexOf(key);
+  if (grab || !order[at + by]) return;
+  [order[at], order[at + by]] = [order[at + by], key];
+  try { await saveOrder(order); } catch (x) { return toast(failMsg(x)); }
+  drawBoxes();
+  $('#boxList').querySelector(`[data-box-grab="${key}"]`)?.focus();
+});
 async function removeBox(key) {
   const name = viewInfo(key)[0], box = boxBy(key), n = items.filter(i => inView(i, { kind: key })).length;
   const where = box && !hiddenBoxes().includes(box.base) ? `'${TYPES[box.base]}'과 '전체 자료'` : "'전체 자료'";
@@ -668,8 +712,6 @@ document.addEventListener('click', async e => {
     else if (d.stkAdd) Deco.add(d.stkAdd);
     else if (d.stkTool) Deco.tool(d.stkTool);
     else if (d.stkPic) Deco.dropPic(d.stkPic);
-    else if (d.boxUp) await moveBox(d.boxUp, -1);
-    else if (d.boxDown) await moveBox(d.boxDown, 1);
     else if (d.boxDel) await removeBox(d.boxDel);
     else if (d.boxAdd) { await saveSettings({ hidden: hiddenBoxes().filter(k => k !== d.boxAdd) }); drawBoxes(); }
     else if (d.boxName) {
