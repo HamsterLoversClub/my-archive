@@ -134,6 +134,16 @@ textarea{resize:vertical;line-height:1.6}
 ::placeholder{color:#81808f}
 .rename{text-align:right;margin:10px 0 -8px}
 .rename button{padding:6px 0;color:var(--accent-d);font-size:13.500px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sh{display:flex;align-items:flex-end;justify-content:space-between}
+.sh button{display:flex;align-items:center;gap:4px;min-height:32px;padding:0 8px;margin-bottom:1px;border-radius:7px;color:#c6b4f0;font-size:12.500px;font-weight:600}.sh button:hover{background:#ffffff14}.sh svg{width:14px;height:14px}
+#typeBox{flex-wrap:wrap}#typeBox label{flex:1 1 auto;min-width:0}#typeBox span{padding:0 12px}
+#boxer{width:min(480px,calc(100vw - 24px))}
+#boxForm{padding-bottom:22px;border-bottom:1px solid var(--line)}#boxForm .f{margin-top:4px}#boxForm .btn{width:100%;margin-top:14px}
+#baseBox{margin-top:34px;position:relative}#baseBox legend{position:absolute;top:-25px;left:0;padding:0;font-size:13.500px;font-weight:600}
+#boxList h3{font-size:13.500px;font-weight:600;margin:20px 0 4px}
+.brow{display:flex;align-items:center;gap:10px;min-height:50px;border-bottom:1px solid var(--line)}.brow:last-child{border:0}
+.brow>svg{color:#8a78bb}.brow b{flex:1;min-width:0;font-weight:600;line-height:1.4}.brow small{color:var(--mute);font-weight:400;margin-left:6px;font-size:13px}
+.brow button{min-height:36px;padding:0 9px;border-radius:7px;font-size:13.500px;font-weight:600;color:var(--accent-d);white-space:nowrap}.brow button:hover{background:var(--tint)}.brow .danger{color:var(--danger)}
 #namer{width:min(460px,calc(100vw - 24px))}
 .hint{color:var(--mute);font-size:14px}
 .cl{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-bottom:4px}

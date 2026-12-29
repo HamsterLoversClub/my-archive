@@ -33,7 +33,7 @@
 <div class="app">
   <aside class="side" id="side" aria-label="보관함 메뉴">
     <button class="btn" data-act="new"><svg><use href="#i-plus"/></svg>새 자료 추가</button>
-    <h2>보관함</h2>
+    <div class="sh"><h2>보관함</h2><button data-act="boxes"><svg><use href="#i-plus"/></svg>추가·제거</button></div>
     <nav id="nav" aria-label="보관함"></nav>
     <h2>컬렉션</h2>
     <nav id="cols" aria-label="컬렉션"></nav>
@@ -80,11 +80,7 @@
   <form id="form" novalidate>
     <div class="dhead"><div class="dt"><h2 id="edTitle">새 자료 추가</h2><p id="edSub"></p></div><button type="button" class="icon" data-act="closeEditor" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
     <div class="dbody">
-      <fieldset class="types"><legend class="sr">종류</legend>
-        <label><input type="radio" name="type" value="photo"><span><svg><use href="#i-photo"/></svg>사진</span></label>
-        <label><input type="radio" name="type" value="prompt"><span><svg><use href="#i-prompt"/></svg>프롬프트</span></label>
-        <label><input type="radio" name="type" value="note"><span><svg><use href="#i-note"/></svg>메모</span></label>
-      </fieldset>
+      <fieldset class="types" id="typeBox"></fieldset>
       <div class="rename"><button type="button" data-act="names">칸 이름 바꾸기</button></div>
       <div id="fields">
         <label class="f" data-f="title"><span data-label="title"></span><input name="title" autocomplete="off"></label>
@@ -117,6 +113,21 @@
     <div class="dbody"><p class="hint" id="nHint"></p><div id="nameFields"></div></div>
     <div class="dfoot"><button type="button" class="btn ghost" data-act="resetNames" style="margin-right:auto">기본 이름으로</button><button type="button" class="btn ghost" data-act="closeNames">취소</button><button class="btn">이름 저장</button></div>
   </form>
+</dialog>
+<dialog id="boxer" aria-labelledby="bTitle">
+  <div class="dhead"><h2 id="bTitle">보관함 추가·제거</h2><button type="button" class="icon" data-act="closeBoxes" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
+  <div class="dbody">
+    <form id="boxForm">
+      <label class="f">새 보관함 이름<input name="boxName" maxlength="20" autocomplete="off" placeholder="예: 레퍼런스, 레시피" required></label>
+      <fieldset class="types" id="baseBox"><legend>입력 칸 구성</legend>
+        <label><input type="radio" name="base" value="photo" checked><span><svg><use href="#i-photo"/></svg>사진</span></label>
+        <label><input type="radio" name="base" value="prompt"><span><svg><use href="#i-prompt"/></svg>프롬프트</span></label>
+        <label><input type="radio" name="base" value="note"><span><svg><use href="#i-note"/></svg>메모</span></label>
+      </fieldset>
+      <button class="btn"><svg><use href="#i-plus"/></svg>보관함 추가</button>
+    </form>
+    <div id="boxList"></div>
+  </div>
 </dialog>
 <dialog id="viewer" aria-labelledby="vTitle"></dialog>
 <input id="restore" type="file" accept=".zip,application/zip" hidden>

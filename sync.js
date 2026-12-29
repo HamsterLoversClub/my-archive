@@ -139,7 +139,7 @@ const Sync = (() => {
   }
   const fetchBlob = async f => (await call(`${API}/${f}?alt=media`)).blob();
 
-  const content = i => JSON.stringify([i.type, i.title, i.body, i.link, i.collection, i.tags, i.photoLayout, i.model || '', i.negative || '', i.memo || '', i.images.map(m => [m.id, m.caption || ''])]);
+  const content = i => JSON.stringify([i.type, i.box || '', i.title, i.body, i.link, i.collection, i.tags, i.photoLayout, i.model || '', i.negative || '', i.memo || '', i.images.map(m => [m.id, m.caption || ''])]);
   const local = id => id === NAMES_ID ? names : items.find(i => i.id === id) || tombs.get(id);
 
   async function push(rec, r, imgs) {
@@ -155,7 +155,7 @@ const Sync = (() => {
   async function fetchItem(r, imgs, have) {
     const d = JSON.parse(await (await fetchBlob(r.file)).text());
     if (d.deleted) return null;
-    if (r.id === NAMES_ID) return { id: NAMES_ID, settings: true, labels: cleanNames(d.labels), rev: r.rev, synced: r.rev, gone: [] };
+    if (r.id === NAMES_ID) return { id: NAMES_ID, settings: true, ...cleanSettings(d), rev: r.rev, synced: r.rev, gone: [] };
     const mine = new Map((have?.images || []).map(m => [m.id, m])), images = [];
     for (const m of d.images || []) {
       if (mine.has(m.id)) { images.push({ ...mine.get(m.id), caption: str(m.caption) }); continue; }
