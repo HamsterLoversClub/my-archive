@@ -117,6 +117,7 @@ const VIEW_KEY = /^(all|fav|col|photo|prompt|note|b[a-z0-9]+)$/;
 const cleanLook = d => ({
   layouts: Object.fromEntries(Object.entries(d?.layouts && typeof d.layouts === 'object' ? d.layouts : {}).filter(([k, v]) => VIEW_KEY.test(k) && (v === 'grid' || v === 'list')).slice(0, 300)), // 메뉴마다 고른 갤러리형(grid)·목록형(list)
   ratios: Object.fromEntries(Object.entries(d?.ratios && typeof d.ratios === 'object' ? d.ratios : {}).filter(([k, v]) => VIEW_KEY.test(k) && (v === '' || RATIOS.includes(v))).slice(0, 300)),
+  spread: [...new Set((Array.isArray(d?.spread) ? d.spread : []).filter(k => VIEW_KEY.test(k)))].slice(0, 300), // 여러 장을 펼쳐 보는 메뉴들
   tags: d?.tags === 'text' ? 'text' : 'pic', // 태그 폴더 모양
   ratio: RATIOS.includes(d?.ratio) ? d.ratio : '', size: Object.hasOwn(SIZES, d?.size) ? d.size : 'm',
   hide: [...new Set((Array.isArray(d?.hide) ? d.hide : []).filter(k => VIEW_KEY.test(k)))].slice(0, 300),
@@ -274,9 +275,9 @@ const bare = () => layoutNow() !== 'list' && look().hide.includes(view.kind);
 // 메뉴마다 따로 고르기 전에 쓰던 기기별 설정(prefs)은 아직 고르지 않은 메뉴에만 쓴다
 const layoutNow = () => look().layouts[view.kind] || (isBox(view.kind) && baseOf(view.kind) === 'photo' ? prefs.photo : prefs.layout);
 // 사진이 여러 장이면 대표 사진에 겹친 네모를 얹는다
-const many = i => i.images.length > 1 ? `<span class="many" role="img" aria-label="사진 ${i.images.length}장">${icon('stack')}</span>` : '';
-function card(i) {
-  const im = shown(i)[0];
+const spread = () => layoutNow() !== 'list' && look().spread.includes(view.kind);
+const many = i => i.images.length > 1 && !spread() ? `<span class="many" role="img" aria-label="사진 ${i.images.length}장">${icon('stack')}</span>` : '';
+function card(i, im = shown(i)[0]) {
   const face = im ? `<span class="cover"><img class="pic" loading="lazy" alt="" src="${thumbUrl(im)}">${many(i)}</span>`
     : `<span class="quote">${icon(i.type)}<em>${esc(i.body.slice(0, 400))}</em></span>`;
   return `<article class="card ${i.type}"><button class="open" data-open="${esc(i.id)}" ${im && bare() ? `aria-label="${esc(titleOf(i))}"` : ''}>${face}
@@ -284,9 +285,9 @@ function card(i) {
     <button class="star" data-fav="${esc(i.id)}" aria-pressed="${i.fav}" aria-label="즐겨찾기: ${esc(titleOf(i))}">${icon('fav')}</button></article>`;
 }
 
-// 사진 갤러리: 자료마다 대표 사진 한 장을 자르지 않은 비율로
+// 사진 갤러리: 자료마다 대표 사진 한 장(펼치면 모두)을 자르지 않은 비율로
 const tiles = i => i.images.length
-  ? shown(i).slice(0, 1).map(m => `<button data-open="${esc(i.id)}"><img alt="${bare() ? esc(titleOf(i)) : ''}" src="${thumbUrl(m)}">${bare() ? '' : `<span class="name">${esc(titleOf(i))}</span>`}${many(i)}</button>`).join('')
+  ? shown(i).slice(0, spread() ? undefined : 1).map(m => `<button data-open="${esc(i.id)}"><img alt="${bare() ? esc(titleOf(i)) : ''}" src="${thumbUrl(m)}">${bare() ? '' : `<span class="name">${esc(titleOf(i))}</span>`}${many(i)}</button>`).join('')
   : `<button class="none" data-open="${esc(i.id)}">${icon('photo')}<span>${esc(titleOf(i))}</span></button>`;
 
 function render() {
@@ -347,7 +348,7 @@ function render() {
     box.classList.add('size-' + size);
     box.classList.toggle('ratio', !!ratio);
     box.classList.toggle('bare', bare());
-    box.innerHTML = list.map(photos && layout !== 'list' ? tiles : card).join('');
+    box.innerHTML = list.map(photos && layout !== 'list' ? tiles : i => spread() && i.images.length ? shown(i).map(m => card(i, m)).join('') : card(i)).join('');
     return;
   }
   box.className = '';
@@ -371,11 +372,12 @@ function drawLook() {
   $('#lookSize').innerHTML = pick('size', Object.entries(SIZES), l.size);
   $('#lookTags').innerHTML = pick('tags', [['pic', '사진과 함께'], ['text', '글씨만']], l.tags);
   $('#lookTagRow').hidden = !isBox(view.kind) || baseOf(view.kind) === 'note';
-  $('#lookSizeRow').hidden = list;
+  $('#lookSpread').innerHTML = pick('spread', [['', '모아두기'], ['1', '펼치기']], l.spread.includes(view.kind) ? '1' : '');
+  $('#lookSpreadRow').hidden = $('#lookSizeRow').hidden = list;
   $('#lookInfo').checked = list || !l.hide.includes(view.kind);
   $('#lookInfo').disabled = list;
   const name = view.kind === 'col' ? '컬렉션' : viewInfo(view.kind)[0];
-  $('#lookRatioNote').textContent = `모양과 비율은 '${name}'에만 적용`;
+  $('#lookRatioNote').textContent = `모양${list ? '' : '·여러 장'}·비율은 '${name}'에만 적용`;
   $('#lookNote').textContent = list ? '목록형에서는 항상 보여요.' : `'${name}' 화면에만 적용돼요.`;
 }
 async function setLook(patch, focus) {
@@ -955,6 +957,10 @@ document.addEventListener('click', async e => {
     else if (d.stkTool) Deco.tool(d.stkTool);
     else if (d.stkPic) Deco.dropPic(d.stkPic);
     else if (d.lookRatio !== undefined) await setLook({ ratios: { ...look().ratios, [view.kind]: d.lookRatio } }, `[data-look-ratio="${d.lookRatio}"]`);
+    else if (d.lookSpread !== undefined) {
+      const rest = look().spread.filter(k => k !== view.kind);
+      await setLook({ spread: d.lookSpread ? [...rest, view.kind] : rest }, `[data-look-spread="${d.lookSpread}"]`);
+    }
     else if (d.lookTags) await setLook({ tags: d.lookTags }, `[data-look-tags="${d.lookTags}"]`);
     else if (d.lookSize) await setLook({ size: d.lookSize }, `[data-look-size="${d.lookSize}"]`);
     else if (d.boxDel) await removeBox(d.boxDel);
