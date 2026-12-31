@@ -106,12 +106,11 @@ select{height:40px;padding:0 30px 0 12px;border:1px solid var(--line);border-rad
 .gallery::after{content:"";flex:1000 1 0}
 .gallery button{position:relative;flex:1 1 auto;height:var(--gh,210px);min-width:90px;max-width:100%;border-radius:9px;overflow:hidden;background:var(--tint)}
 .gallery img{display:block;width:100%;height:100%;object-fit:cover}
-.gallery button>span{position:absolute;inset:auto 0 0;padding:26px 12px 9px;background:linear-gradient(transparent,#14102699);color:#fff;font-size:13.500px;font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery button>span:not(.many){position:absolute;inset:auto 0 0;padding:26px 12px 9px;background:linear-gradient(transparent,#14102699);color:#fff;font-size:13.500px;font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gallery button:focus-visible{outline-offset:-3px}
 .gallery .none{width:200px;padding:16px;display:flex;align-items:center;justify-content:center;color:var(--accent-2)}
 .gallery .none span{color:var(--ink);background:none}
 .list.photos .pic,.list.photos .quote{width:104px;height:78px}.list.photos .star{top:30px}.list.photos .open{padding-top:12px;padding-bottom:12px}
-.list .strip{display:flex;gap:6px;margin-top:8px;overflow:hidden}.list .strip img{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none}
 #viewer .gallery{margin-bottom:12px}#viewer .gallery button{height:170px;cursor:zoom-in}
 #viewer .gallery .big{flex:1 1 100%;width:100%;height:auto;cursor:zoom-out}#viewer .gallery .big img{height:auto;max-height:75vh;object-fit:contain}
 #plBox{margin-top:10px}
@@ -123,6 +122,11 @@ select{height:40px;padding:0 30px 0 12px;border:1px solid var(--line);border-rad
 #items.gallery.ratio button{width:100%;min-width:0;height:auto;aspect-ratio:var(--ratio)}
 #items.gallery.ratio img{position:absolute;inset:0}
 #items.list.ratio .pic,#items.list.ratio .quote{width:var(--lw);height:var(--lh)}
+.cover{position:relative;display:block;flex:none}
+.many{position:absolute;right:9px;bottom:9px;color:#fff;filter:drop-shadow(0 1px 3px #0009);pointer-events:none}.many svg{display:block;width:22px;height:22px}
+.list .many{right:4px;bottom:4px}.list .many svg{width:16px;height:16px}
+.gallery button:has(.many)>.name{padding-right:40px}
+#lookBox h3 small{margin-left:8px;color:var(--mute);font-size:13px;font-weight:400}
 .bar{position:relative}
 #lookBox{position:absolute;z-index:4;top:calc(100% - 9px);right:0;width:min(372px,100%);padding:16px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #14102630}
 #lookBox h3{font-size:13.500px;font-weight:600;margin:0 0 8px}#lookSizeRow{margin-top:16px}.lookRow+h3{padding-top:6px}

@@ -90,15 +90,18 @@ const cleanSettings = d => {
     look: cleanLook(d.look), theme: Theme.clean(d.theme), ...Deco.clean(d),
   };
 };
-// 보기 설정: ratio 썸네일 비율(''는 기본), size 크기, hide 제목·태그를 숨긴 메뉴들
+// 보기 설정: ratios 메뉴마다 고른 썸네일 비율(''는 기본), ratio 따로 고르지 않은 메뉴의 비율, size 크기, hide 제목·태그를 숨긴 메뉴들
 const RATIOS = ['1:1', '4:3', '3:2', '16:9', '16:8', '3:4', '2:3', '9:16'];
 const SIZES = { s: '작게', m: '보통', l: '크게' };
+const VIEW_KEY = /^(all|fav|col|photo|prompt|note|b[a-z0-9]+)$/;
 const cleanLook = d => ({
+  ratios: Object.fromEntries(Object.entries(d?.ratios && typeof d.ratios === 'object' ? d.ratios : {}).filter(([k, v]) => VIEW_KEY.test(k) && (v === '' || RATIOS.includes(v))).slice(0, 300)),
   tags: d?.tags === 'text' ? 'text' : 'pic', // 태그 폴더 모양
   ratio: RATIOS.includes(d?.ratio) ? d.ratio : '', size: Object.hasOwn(SIZES, d?.size) ? d.size : 'm',
-  hide: [...new Set((Array.isArray(d?.hide) ? d.hide : []).filter(k => /^(all|fav|col|photo|prompt|note|b[a-z0-9]+)$/.test(k)))].slice(0, 300),
+  hide: [...new Set((Array.isArray(d?.hide) ? d.hide : []).filter(k => VIEW_KEY.test(k)))].slice(0, 300),
 });
 const look = () => cleanLook(names?.look);
+const ratioNow = (l = look()) => l.ratios[view.kind] ?? l.ratio;
 const saveSettings = patch => put({ id: NAMES_ID, settings: true, ...cleanSettings({ ...names, ...patch }) });
 
 const nameOf = (type, f) => customName(type, f) || defaultName(type, f);
@@ -248,18 +251,20 @@ function visible() {
 // 사진이 있는 자료만 제목·태그를 숨긴다 (글만 있는 자료는 알아볼 수 없게 되므로)
 const bare = () => layoutNow() !== 'list' && look().hide.includes(view.kind);
 const layoutNow = () => isBox(view.kind) && baseOf(view.kind) === 'photo' ? prefs.photo : prefs.layout;
+// 사진이 여러 장이면 대표 사진에 겹친 네모를 얹는다
+const many = i => i.images.length > 1 ? `<span class="many" role="img" aria-label="사진 ${i.images.length}장">${icon('stack')}</span>` : '';
 function card(i) {
-  const pics = shown(i), im = pics[0];
-  const face = im ? `<img class="pic" loading="lazy" alt="" src="${thumbUrl(im)}">`
+  const im = shown(i)[0];
+  const face = im ? `<span class="cover"><img class="pic" loading="lazy" alt="" src="${thumbUrl(im)}">${many(i)}</span>`
     : `<span class="quote">${icon(i.type)}<em>${esc(i.body.slice(0, 400))}</em></span>`;
   return `<article class="card ${i.type}"><button class="open" data-open="${esc(i.id)}" ${im && bare() ? `aria-label="${esc(titleOf(i))}"` : ''}>${face}
-    ${im && bare() ? '' : `<span class="info"><b>${esc(titleOf(i))}</b><span class="meta">${icon(i.type)}<span>${[label(keyOf(i)), i.collection, allTags(i).map(t => '#' + t).join(' ')].filter(Boolean).map(esc).join(' · ')}</span></span>${isBox(view.kind) && baseOf(view.kind) === 'photo' && pics.length > 1 ? `<span class="strip">${pics.slice(1, 7).map(m => `<img alt="" src="${thumbUrl(m)}">`).join('')}</span>` : ''}</span>`}</button>
+    ${im && bare() ? '' : `<span class="info"><b>${esc(titleOf(i))}</b><span class="meta">${icon(i.type)}<span>${[label(keyOf(i)), i.collection, allTags(i).map(t => '#' + t).join(' ')].filter(Boolean).map(esc).join(' · ')}</span></span></span>`}</button>
     <button class="star" data-fav="${esc(i.id)}" aria-pressed="${i.fav}" aria-label="즐겨찾기: ${esc(titleOf(i))}">${icon('fav')}</button></article>`;
 }
 
-// 사진 갤러리: 자료에 든 사진을 자르지 않은 비율로 한 장씩
+// 사진 갤러리: 자료마다 대표 사진 한 장을 자르지 않은 비율로
 const tiles = i => i.images.length
-  ? shown(i).map(m => `<button data-open="${esc(i.id)}"><img alt="${bare() ? esc(titleOf(i)) : ''}" src="${thumbUrl(m)}">${bare() ? '' : `<span>${esc(titleOf(i))}</span>`}</button>`).join('')
+  ? shown(i).slice(0, 1).map(m => `<button data-open="${esc(i.id)}"><img alt="${bare() ? esc(titleOf(i)) : ''}" src="${thumbUrl(m)}">${bare() ? '' : `<span class="name">${esc(titleOf(i))}</span>`}${many(i)}</button>`).join('')
   : `<button class="none" data-open="${esc(i.id)}">${icon('photo')}<span>${esc(titleOf(i))}</span></button>`;
 
 function render() {
@@ -305,7 +310,7 @@ function render() {
   $('#count').textContent = list.length;
   const box = $('#items');
   if (list.length) {
-    const { ratio, size } = look(), [w, h] = (ratio || '1:1').split(':').map(Number), base = photos ? 84 : 56;
+    const { size } = look(), ratio = ratioNow(), [w, h] = (ratio || '1:1').split(':').map(Number), base = photos ? 84 : 56;
     box.style.setProperty('--ratio', `${w} / ${h}`);
     // 목록형은 넓이를 비슷하게 유지하며 비율만 바꾼다
     box.style.setProperty('--lw', Math.round(base * Math.sqrt(w / h)) + 'px');
@@ -334,7 +339,7 @@ function drawLook() {
   $('#lookRatio').innerHTML = pick('ratio', [['', '<i class="auto"></i>기본'], ...RATIOS.map(r => {
     const [w, h] = r.split(':').map(Number), k = 24 / Math.max(w, h);
     return [r, `<i style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"></i>${r}`];
-  })], l.ratio);
+  })], ratioNow(l));
   $('#lookSize').innerHTML = pick('size', Object.entries(SIZES), l.size);
   $('#lookTags').innerHTML = pick('tags', [['pic', '사진과 함께'], ['text', '글씨만']], l.tags);
   $('#lookTagRow').hidden = !isBox(view.kind) || baseOf(view.kind) === 'note';
@@ -342,6 +347,7 @@ function drawLook() {
   $('#lookInfo').checked = list || !l.hide.includes(view.kind);
   $('#lookInfo').disabled = list;
   const name = view.kind === 'col' ? '컬렉션' : viewInfo(view.kind)[0];
+  $('#lookRatioNote').textContent = `'${name}'에만 적용`;
   $('#lookNote').textContent = list ? '목록형에서는 항상 보여요.' : `'${name}' 화면에만 적용돼요.`;
 }
 async function setLook(patch, focus) {
@@ -808,7 +814,7 @@ document.addEventListener('click', async e => {
     else if (d.stkAdd) Deco.add(d.stkAdd);
     else if (d.stkTool) Deco.tool(d.stkTool);
     else if (d.stkPic) Deco.dropPic(d.stkPic);
-    else if (d.lookRatio !== undefined) await setLook({ ratio: d.lookRatio }, `[data-look-ratio="${d.lookRatio}"]`);
+    else if (d.lookRatio !== undefined) await setLook({ ratios: { ...look().ratios, [view.kind]: d.lookRatio } }, `[data-look-ratio="${d.lookRatio}"]`);
     else if (d.lookTags) await setLook({ tags: d.lookTags }, `[data-look-tags="${d.lookTags}"]`);
     else if (d.lookSize) await setLook({ size: d.lookSize }, `[data-look-size="${d.lookSize}"]`);
     else if (d.boxDel) await removeBox(d.boxDel);
