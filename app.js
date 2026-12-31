@@ -95,6 +95,7 @@ const RATIOS = ['1:1', '4:3', '3:2', '16:9', '16:8', '3:4', '2:3', '9:16'];
 const SIZES = { s: '작게', m: '보통', l: '크게' };
 const VIEW_KEY = /^(all|fav|col|photo|prompt|note|b[a-z0-9]+)$/;
 const cleanLook = d => ({
+  layouts: Object.fromEntries(Object.entries(d?.layouts && typeof d.layouts === 'object' ? d.layouts : {}).filter(([k, v]) => VIEW_KEY.test(k) && (v === 'grid' || v === 'list')).slice(0, 300)), // 메뉴마다 고른 갤러리형(grid)·목록형(list)
   ratios: Object.fromEntries(Object.entries(d?.ratios && typeof d.ratios === 'object' ? d.ratios : {}).filter(([k, v]) => VIEW_KEY.test(k) && (v === '' || RATIOS.includes(v))).slice(0, 300)),
   tags: d?.tags === 'text' ? 'text' : 'pic', // 태그 폴더 모양
   ratio: RATIOS.includes(d?.ratio) ? d.ratio : '', size: Object.hasOwn(SIZES, d?.size) ? d.size : 'm',
@@ -250,7 +251,8 @@ function visible() {
 
 // 사진이 있는 자료만 제목·태그를 숨긴다 (글만 있는 자료는 알아볼 수 없게 되므로)
 const bare = () => layoutNow() !== 'list' && look().hide.includes(view.kind);
-const layoutNow = () => isBox(view.kind) && baseOf(view.kind) === 'photo' ? prefs.photo : prefs.layout;
+// 메뉴마다 따로 고르기 전에 쓰던 기기별 설정(prefs)은 아직 고르지 않은 메뉴에만 쓴다
+const layoutNow = () => look().layouts[view.kind] || (isBox(view.kind) && baseOf(view.kind) === 'photo' ? prefs.photo : prefs.layout);
 // 사진이 여러 장이면 대표 사진에 겹친 네모를 얹는다
 const many = i => i.images.length > 1 ? `<span class="many" role="img" aria-label="사진 ${i.images.length}장">${icon('stack')}</span>` : '';
 function card(i) {
@@ -303,7 +305,7 @@ function render() {
   $('#last').textContent = !items.length ? '' : !last ? '아직 백업한 적이 없어요.' : `마지막 백업: ${day(last)}${pending ? ' (이후 변경 있음)' : ''}`;
   $('#last').classList.toggle('warn', pending);
 
-  const photos = isBox(view.kind) && baseOf(view.kind) === 'photo', layout = photos ? prefs.photo : prefs.layout;
+  const photos = isBox(view.kind) && baseOf(view.kind) === 'photo', layout = layoutNow();
   document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', b.dataset.layout === layout));
   drawLook();
   const list = visible();
@@ -347,7 +349,7 @@ function drawLook() {
   $('#lookInfo').checked = list || !l.hide.includes(view.kind);
   $('#lookInfo').disabled = list;
   const name = view.kind === 'col' ? '컬렉션' : viewInfo(view.kind)[0];
-  $('#lookRatioNote').textContent = `'${name}'에만 적용`;
+  $('#lookRatioNote').textContent = `모양과 비율은 '${name}'에만 적용`;
   $('#lookNote').textContent = list ? '목록형에서는 항상 보여요.' : `'${name}' 화면에만 적용돼요.`;
 }
 async function setLook(patch, focus) {
@@ -851,7 +853,7 @@ document.addEventListener('click', async e => {
       view = d.view ? { kind: d.view } : { kind: 'col', name: d.col };
       document.body.classList.remove('nav-open');
       render(); scrollTo(0, 0);
-    } else if (d.layout) { setPref(isBox(view.kind) && baseOf(view.kind) === 'photo' ? 'photo' : 'layout', d.layout); render(); }
+    } else if (d.layout) await setLook({ layouts: { ...look().layouts, [view.kind]: d.layout } });
     else if (d.tag !== undefined) { view = view.tag === d.tag ? { kind: view.kind } : { kind: view.kind, tag: d.tag }; render(); scrollTo(0, 0); }
     else if (d.pick) {
       const now = splitTags(form.tags.value);
