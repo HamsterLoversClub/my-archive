@@ -188,6 +188,17 @@ textarea{resize:vertical;line-height:1.6}
 .brow>svg{color:var(--accent-2)}.brow b{flex:1;min-width:0;font-weight:600;line-height:1.4}.brow small{color:var(--mute);font-weight:400;margin-left:6px;font-size:13px}
 .brow button{min-height:36px;padding:0 9px;border-radius:7px;font-size:13.500px;font-weight:600;color:var(--accent-ink);white-space:nowrap}.brow button:hover{background:var(--tint)}.brow .grab{display:grid;place-items:center;width:42px;min-height:48px;padding:0;margin:0 -8px 0 -10px;color:#8a8896;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .brow.moving{position:relative;z-index:1;background:#fff;border-radius:10px;border-color:transparent;box-shadow:0 6px 20px #14102633}.brow.moving .grab{cursor:grabbing;color:var(--accent-ink)}
+.brow.in{padding-left:26px}.brow.group{background:var(--soft);border-radius:10px;border-color:transparent;padding-right:4px;padding-left:4px;margin-left:-4px;margin-right:-4px}
+.gtail{display:flex;align-items:center;gap:10px;height:32px;color:var(--mute);font-size:13px}.gtail::after{content:"";flex:1;border-top:1px dashed var(--line)}
+.gtail.empty{height:44px;justify-content:center;border:1px dashed #c9c6d8;border-radius:10px;margin-top:0}.gtail.empty::after{display:none}
+.gtail.moving{position:relative;z-index:1;background:#fff}
+.bhead{display:flex;align-items:center;justify-content:space-between;margin-top:20px}#boxList .bhead h3{margin:0}
+.bhead button{display:flex;align-items:center;gap:5px;min-height:38px;padding:0 10px;border-radius:8px;color:var(--accent-ink);font-size:14px;font-weight:600}.bhead button:hover{background:var(--tint)}.bhead svg{width:15px;height:15px}
+#navFold{margin:0 0 0 -8px;color:inherit;font:inherit}#navFold svg,.gfold svg:last-child{width:14px;height:14px;transition:transform .15s}
+.sh h2:has(#navFold){padding-bottom:0;margin-bottom:0}#navFold{margin-bottom:1px}
+#navFold[aria-expanded=true] svg,.gfold[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.gin{margin:0 0 6px 19px;padding-left:7px;border-left:1px solid var(--side-hover)}.gin p{margin:0;padding:6px 11px}
+.gfold.has{font-weight:700}
 #boxList .hint{font-size:13px;margin-bottom:4px}
 .brow .danger{color:var(--danger)}
 #namer{width:min(460px,calc(100vw - 24px))}
