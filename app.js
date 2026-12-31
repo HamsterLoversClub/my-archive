@@ -423,7 +423,10 @@ function drawThumbs() {
   // 사진 자료는 사진마다 메모를 적는다. 다른 종류는 이미 적힌 메모가 있을 때만 보인다.
   const t = curKey(), wants = d => baseOf(t) === 'photo' || d.caption, tagged = d => baseOf(t) !== 'note' || d.tags?.length;
   $('#thumbs').classList.toggle('caps', draft.some(d => wants(d) || tagged(d)));
-  $('#thumbs').innerHTML = draft.map((d, k) => `<div><img alt="${esc(d.name)}" src="${thumbUrl(d)}"><button type="button" data-drop="${k}" aria-label="${esc(d.name)} 빼기">${icon('x')}</button>${wants(d) || tagged(d) ? '<div class="per">' : ''}${wants(d) ? `<label>${customName(t, 'caption') ? `<span class="cl">${esc(customName(t, 'caption'))}</span>` : ''}<textarea rows="3" data-cap="${k}" aria-label="${k + 1}번째 사진: ${esc(nameOf(t, 'caption'))}" placeholder="${esc(customName(t, 'caption') || '이 사진에 대한 메모')}">${esc(d.caption)}</textarea></label>` : ''}${tagged(d) ? `<label>${customName(t, 'imgTags') ? `<span class="cl">${esc(customName(t, 'imgTags'))}</span>` : ''}<input data-itag="${k}" autocomplete="off" aria-label="${k + 1}번째 사진: ${esc(nameOf(t, 'imgTags'))}" placeholder="이 사진의 태그 (쉼표로 구분)" value="${esc((d.tags || []).join(', '))}"></label><div class="ipick" role="group" aria-label="쓰던 태그 고르기"></div>` : ''}${wants(d) || tagged(d) ? '</div>' : ''}</div>`).join('');
+  const several = draft.length > 1;
+  $('#sortHint').hidden = !several;
+  cancelAnimationFrame(pull?.frame); pull = null; // 끄는 중에 다시 그리면 끌기를 멈춘다
+  $('#thumbs').innerHTML = draft.map((d, k) => `<div data-id="${esc(d.id)}"><span class="th"><img alt="${esc(d.name)}" draggable="false" src="${thumbUrl(d)}">${several ? `<button type="button" class="pull" data-pull="${k}" aria-label="${k + 1}번째 사진 순서 변경. 끌거나 화살표 키로 옮기세요.">${icon('grab')}</button>` : ''}${several ? '<i class="rep">대표</i>' : ''}</span><button type="button" data-drop="${k}" aria-label="${esc(d.name)} 빼기">${icon('x')}</button>${wants(d) || tagged(d) ? '<div class="per">' : ''}${wants(d) ? `<label>${customName(t, 'caption') ? `<span class="cl">${esc(customName(t, 'caption'))}</span>` : ''}<textarea rows="3" data-cap="${k}" aria-label="${k + 1}번째 사진: ${esc(nameOf(t, 'caption'))}" placeholder="${esc(customName(t, 'caption') || '이 사진에 대한 메모')}">${esc(d.caption)}</textarea></label>` : ''}${tagged(d) ? `<label>${customName(t, 'imgTags') ? `<span class="cl">${esc(customName(t, 'imgTags'))}</span>` : ''}<input data-itag="${k}" autocomplete="off" aria-label="${k + 1}번째 사진: ${esc(nameOf(t, 'imgTags'))}" placeholder="이 사진의 태그 (쉼표로 구분)" value="${esc((d.tags || []).join(', '))}"></label><div class="ipick" role="group" aria-label="쓰던 태그 고르기"></div>` : ''}${wants(d) || tagged(d) ? '</div>' : ''}</div>`).join('');
 }
 // 태그를 적고 있는 사진 아래에만 쓰던 태그를 보여 준다
 function drawImgTags(k) {
@@ -432,6 +435,59 @@ function drawImgTags(k) {
   $('#thumbs').querySelectorAll('.ipick').forEach(e => { e.innerHTML = ''; });
   $(`#thumbs [data-itag="${k}"]`).closest('.per').querySelector('.ipick').innerHTML = pool.map(t => `<button type="button" data-ipick="${esc(t)}" data-k="${k}" aria-pressed="${on.includes(t)}">${esc(t)}</button>`).join('');
 }
+// 사진 순서 바꾸기: {row, x, y(손가락), dx, dy(잡은 지점), id}
+let pull = null;
+function dragPic() {
+  if (!pull) return;
+  const { row } = pull, body = $('#editor .dbody'), edge = body.getBoundingClientRect(), column = $('#thumbs').classList.contains('caps');
+  if (pull.y < edge.top + 40) body.scrollTop -= 8; else if (pull.y > edge.bottom - 40) body.scrollTop += 8;
+  // 끄는 줄은 DOM에서 그대로 두고 이웃을 넘긴다 (줄을 옮기면 터치가 끊긴다)
+  const passed = (el, dir) => {
+    const b = el.getBoundingClientRect();
+    if (column) return dir > 0 ? pull.y > b.top + b.height / 2 : pull.y < b.top + b.height / 2;
+    return pull.x > b.left && pull.x < b.right && pull.y > b.top && pull.y < b.bottom;
+  };
+  const rows = [...$('#thumbs').children], at = rows.indexOf(row);
+  const to = rows.findLastIndex((el, k) => k > at && passed(el, 1)), from = rows.findIndex((el, k) => k < at && passed(el, -1));
+  if (to > at) row.before(...rows.slice(at + 1, to + 1));
+  else if (from >= 0) row.after(...rows.slice(from, at));
+  row.style.transform = '';
+  const now = row.getBoundingClientRect();
+  row.style.transform = `translate(${column ? 0 : pull.x - pull.dx - now.left}px,${pull.y - pull.dy - now.top}px)`;
+  pull.frame = requestAnimationFrame(dragPic);
+}
+$('#thumbs').addEventListener('pointerdown', e => {
+  // 마우스는 사진을 바로 끌 수 있고, 손가락은 화면을 넘길 수 있도록 손잡이로만 끈다
+  const h = e.target.closest('[data-pull]') || (e.pointerType === 'mouse' && draft.length > 1 && e.target.closest('.th img'));
+  if (!h || pull || e.button) return;
+  const row = h.closest('[data-id]'), b = row.getBoundingClientRect();
+  h.setPointerCapture(e.pointerId);
+  pull = { row, x: e.clientX, y: e.clientY, dx: e.clientX - b.left, dy: e.clientY - b.top, id: e.pointerId };
+  row.classList.add('moving');
+  dragPic();
+});
+$('#thumbs').addEventListener('pointermove', e => { if (pull?.id === e.pointerId) { pull.x = e.clientX; pull.y = e.clientY; } });
+function endPull(e) {
+  if (pull?.id !== e.pointerId) return;
+  if (e.type === 'pointerup') {
+    pull.x = e.clientX; pull.y = e.clientY;
+    cancelAnimationFrame(pull.frame); dragPic();
+    const order = [...$('#thumbs').children].map(el => el.dataset.id);
+    draft.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  }
+  drawThumbs();
+}
+$('#thumbs').addEventListener('pointerup', endPull);
+$('#thumbs').addEventListener('pointercancel', endPull);
+$('#thumbs').addEventListener('keydown', e => {
+  const at = +e.target.dataset?.pull, to = at + ({ ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key] || 0);
+  if (e.target.dataset?.pull === undefined || to === at) return;
+  e.preventDefault();
+  if (pull || !draft[to]) return;
+  [draft[at], draft[to]] = [draft[to], draft[at]];
+  drawThumbs();
+  $(`#thumbs [data-pull="${to}"]`).focus();
+});
 function openEditor(item, type) {
   editing = item || null;
   form.reset();

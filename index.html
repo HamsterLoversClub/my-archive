@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#20202b">
 <title>나의 보관함</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20270110">
+<link rel="stylesheet" href="style.css?v=20270111">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -100,6 +100,7 @@
         <label class="f" data-f="title"><span data-label="title"></span><input name="title" autocomplete="off"></label>
         <div class="f" data-f="photo"><span class="row"><span data-label="photo"></span><span id="photoCount"></span></span>
           <div id="thumbs"></div>
+          <p class="hint" id="sortHint" hidden>손잡이를 끌면 순서가 바뀌어요. 맨 앞 사진이 대표예요.</p>
           <label class="drop" id="drop"><input id="files" type="file" accept="image/*" multiple class="sr"><svg><use href="#i-up"/></svg><b>클릭하거나 이미지를 끌어다 놓으세요</b><span id="dropHint"></span></label>
           <fieldset class="types" id="plBox" hidden><legend class="sr">사진 배치</legend>
             <label><input type="radio" name="photoLayout" value="gallery"><span><svg><use href="#i-grid"/></svg>갤러리형</span></label>
@@ -166,11 +167,11 @@
 <dialog id="viewer" aria-labelledby="vTitle"></dialog>
 <input id="restore" type="file" accept=".zip,application/zip" hidden>
 <div id="toast" role="status" hidden></div>
-<script src="zip.js?v=20270110"></script>
-<script src="config.js?v=20270110"></script>
-<script src="sync.js?v=20270110"></script>
-<script src="stickers.js?v=20270110"></script>
-<script src="deco.js?v=20270110"></script>
-<script src="app.js?v=20270110"></script>
+<script src="zip.js?v=20270111"></script>
+<script src="config.js?v=20270111"></script>
+<script src="sync.js?v=20270111"></script>
+<script src="stickers.js?v=20270111"></script>
+<script src="deco.js?v=20270111"></script>
+<script src="app.js?v=20270111"></script>
 </body>
 </html>
